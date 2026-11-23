@@ -1,0 +1,21 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "same",
+    "solutionName": "business-apps",
+    "environment": "spo",
+    "skipFeatureDeployment": true,
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "HelloCycle",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.23.5",
+    "sdksVersions": {},
+    "version": "1.21.1",
+    "libraryName": "business-apps",
+    "libraryId": "8478496a-500b-41eb-88e0-aa2496b208c9",
+    "packageManager": "npm",
+    "solutionShortDescription": "business-apps description",
+    "isDomainIsolated": false
+  }
+}
