@@ -9,10 +9,19 @@
           "manifest": "./src/webparts/helloCycle/HelloCycleWebPart.manifest.json"
         }
       ]
+    },
+    "news-list-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/newsList/NewsListWebPart.js",
+          "manifest": "./src/webparts/newsList/NewsListWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
   "localizedResources": {
-    "HelloCycleWebPartStrings": "lib/webparts/helloCycle/loc/{locale}.js"
+    "HelloCycleWebPartStrings": "lib/webparts/helloCycle/loc/{locale}.js",
+    "NewsListWebPartStrings": "lib/webparts/newsList/loc/{locale}.js"
   }
 }
