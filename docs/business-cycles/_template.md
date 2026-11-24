@@ -17,4 +17,11 @@
 ## Validation rules
 ## Notifications
 ## Reports / views
+## Acceptance criteria
+- [ ] ...
+- [ ] ...
+
+## Out of scope
+- ...
+
 ## Open questions

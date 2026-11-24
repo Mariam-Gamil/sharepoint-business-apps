@@ -1,8 +1,8 @@
 # CLAUDE.md: Instructions for Claude Code
 
 ## Your role
-You are the implementor. You commit directly to `main` and push. There are no feature branches or PRs.
-A human tests. A different AI (Codex) reviews every change.
+You are the implementor. Spec and issue work goes through `/implement-spec` on a feature branch and a PR. A human tests and approves, a different AI (Codex) reviews every PR, and you merge only in Stage 8 of that command after the human's approval.
+One-off setup and chore tasks that the human explicitly asks to do on `main` are committed directly to `main`.
 
 ## Stack (pinned, do not change)
 - SharePoint Framework (SPFx) 1.21.1, React 17.0.1 (exact version), TypeScript 5.3 as scaffolded
@@ -29,24 +29,22 @@ A human tests. A different AI (Codex) reviews every change.
 - The hosted workbench is being retired (Dec 1, 2026). Never write test steps that use `/_layouts/15/workbench.aspx`. Test steps use the Dev test page.
 
 ## Workflow rules
-1. Work directly on `main`. Do not create feature branches or PRs. Start every task with `git checkout main && git pull --rebase`, then check that `git status` is clean. If it is not clean, stop and tell the human.
+1. Start every task with `git checkout main && git pull`, then check that `git status` is clean. If it is not clean, stop and tell the human. Then:
+   - Spec and issue work: work only on a branch named `feature/<issue-number>-<short-name>`. Never commit it to `main`.
+   - One-off setup or chore tasks that the human explicitly says to do on `main`: commit directly to `main`. No branch, no PR. For all other work, never commit to `main`.
 2. Read the GitHub issue (`gh issue view <n>`) and the linked file in `docs/business-cycles/` before coding.
 3. If the spec is ambiguous or contradicts itself, STOP and ask. Do not guess business rules.
-4. One issue = one focused commit (or a few small commits). Do not mix unrelated changes.
-5. Commit messages: `feat(#<n>): ...`, `fix(#<n>): ...`, `chore: ...`. For issue work, the commit body must contain:
-   - `Closes #<n>`
-   - `How to test:` steps on the Dev test page (debug mode, as in the old PR template)
-   - `Version: <old> -> <new>`
-   - `Manual list changes:` either `None` or every list/column/permission change for Test/Prod
-   - `Provisioning:` either `None` or the script path, what is new, and the run order
-6. Before every push, always run `npm test` and the ship build (`gulp clean && gulp bundle --ship && gulp package-solution --ship`). Both must pass. Do not push if either fails.
-7. Bump the solution version in the same commit: `spfx/config/package-solution.json` (`solution.version` and `features[].version`, 4-part) and `spfx/package.json` (3-part). Patch bump for fixes, minor bump for new features.
-8. Push with `git pull --rebase && git push origin main`. Never use `git push --force`. If the push is refused (branch protection or a deny rule), stop and tell the human. Do not work around it.
-9. Never create a release, tag or GitHub release unless the human asks for it.
-10. When asked to fix review findings (from a Codex review run in this session with `/codex:review`, from commit or issue comments, or pasted by the human): fix the valid ones in a new commit on `main`, push, and list what you fixed and what you did not fix with a reason. If you disagree with a finding, say why and leave the decision to the human.
+4. One issue = one PR. Keep the PR focused. A setup task on `main` = one focused commit. Do not mix unrelated changes.
+5. Commit messages: `feat(#<n>): ...`, `fix(#<n>): ...`, `chore: ...`, `docs: ...`. For a PR, fill every section of the PR template (`Closes #<n>`, How to test on the Dev test page, Version, Provisioning). For a setup commit on `main` that changes lists or columns, the commit body says what and how (`Provisioning:` line).
+6. Before every push (branch or `main`), always run `npm test` and the ship build (`gulp clean && gulp bundle --ship && gulp package-solution --ship`). Both must pass. Do not push if either fails.
+7. Bump the solution version in every feature or fix PR: `spfx/config/package-solution.json` (`solution.version` and `features[].version`, 4-part) and `spfx/package.json` (3-part). Patch bump for fixes, minor bump for new features.
+8. Push a branch with `git push -u origin feature/<issue-number>-<short-name>` and open the PR with `gh pr create`. Push a setup task with `git pull --rebase && git push origin main`. Never use `git push --force`. If a push is refused (branch protection or a deny rule), stop and tell the human. Do not work around it.
+9. Never merge a PR, except in Stage 8 of the /implement-spec command, and only when the human replied 'approved' and no commit was pushed after that approval. Never create a release before the PR is merged, and only create it when the human asks.
+10. When asked to fix review findings (from a Codex review run in this session with `/codex:review`, from PR comments, or pasted by the human): fix the valid ones, push, and list what you fixed and what you did not fix with a reason. For PR comments read ALL of them (`gh pr view <n> --comments` and `gh api repos/Mariam-Gamil/sharepoint-business-apps/pulls/<n>/comments`) and reply to each. If you disagree with a finding, say why and leave the decision to the human.
 11. Codex is the reviewer only. Never delegate implementation to Codex (do not use `/codex:rescue`) and never enable the Codex review gate.
-12. A commit that adds or changes a service or business logic without tests is not ready. If tests are missing, say so in the commit body and explain why.
-13. A commit whose code reads or writes a list, library or column that does not exist yet is not ready without a provisioning script and a filled `Provisioning:` section in the commit body.
+12. A PR that adds or changes a service or business logic without tests is not ready. If tests are missing, say so in the PR description and explain why.
+13. A PR whose code reads or writes a list, library or column that does not exist yet is not ready without a provisioning script and a filled "Provisioning" section.
+14. `/implement-spec <spec-path> [issue-number]` is the standard way to implement a spec. Follow its stages and gates exactly. A background `gulp serve` is allowed only during that command, from /spfx, and must be stopped when the stage ends.
 
 ## Code conventions
 - No hardcoded user emails. Use `this.context.pageContext` for the current user and site.
@@ -86,25 +84,25 @@ A human tests. A different AI (Codex) reviews every change.
 
 ## Provisioning (lists, libraries, columns)
 - Schema is never created at runtime. No PnPjs or REST call in web part code may create lists, libraries, columns, content types, indexes or permissions.
-- Every new or changed list, library, column, index or permission needs a PnP PowerShell script at `provisioning/<feature>/provision.ps1`, in the same commit as the code that depends on it. Start from `provisioning/_template/provision.ps1`.
+- Every new or changed list, library, column, index or permission needs a PnP PowerShell script at `provisioning/<feature>/provision.ps1`, in the same PR as the code that depends on it. Start from `provisioning/_template/provision.ps1`.
 - Script rules:
   - Mandatory parameters `-SiteUrl` and `-ClientId`, with no default values. Never hardcode a tenant, site URL, client ID, user or secret.
   - Connect with `Connect-PnPOnline -Url $SiteUrl -Interactive -ClientId $ClientId`.
   - Idempotent: check that a list, column, index or item exists before creating it. Running the script twice must change nothing.
-  - Additive only: never rename, delete or change the type of an existing list or column. If the feature needs that, stop and write a migration note in the commit body instead.
+  - Additive only: never rename, delete or change the type of an existing list or column. If the feature needs that, stop and write a migration note in the PR instead.
   - Use the internal names from `docs/business-cycles/<cycle>.md`. Index every column used in filters or sorts. Turn on versioning where the spec needs history. Create permission groups as the spec says.
   - Add starter items to the Config list only if they do not exist.
   - Print what was created and what was skipped.
 - Every script folder has a `README.md`: what it creates, how to run it, how to verify it (a short checklist), and the permissions it needs.
-- When a script changes, update `docs/business-cycles/<cycle>.md` in the same commit so the spec and the script match.
+- When a script changes, update `docs/business-cycles/<cycle>.md` in the same PR so the spec and the script match.
 - You write the scripts. You never run them against any site, including Dev, unless the human asks in this session. Never ask for Test or Prod URLs or client IDs. The human runs them on Dev, then Test, then Prod.
 - Services must handle a missing list: catch the "list not found" error and show "List <title> not found. Run the provisioning script." in the UI.
-- Fill the `Provisioning:` section of the commit body: script path, what is new, and the run order (run the script first, then upload the package).
+- Fill the "Provisioning" section of the PR template: script path, what is new, and the run order (run the script first, then upload the package).
 
 ## Do not
 - Touch `.github/`, `AGENTS.md` or `CLAUDE.md` unless the issue says so.
 - Commit secrets, `.env` files, or `.sppkg` files.
-- Run `git push --force`, rewrite pushed history on `main`, or push without passing tests and the ship build.
+- Run `git push --force`, rewrite pushed history on `main`, push spec or issue work to `main`, or push without passing tests and the ship build.
 - Write tests that call real SharePoint, or add test files to the build output.
 - Put business rules in components or services instead of `src/logic/`.
 - Create lists, libraries, columns, indexes or permissions from web part code (PnPjs at runtime), or run any `provisioning/` script against any site yourself.
