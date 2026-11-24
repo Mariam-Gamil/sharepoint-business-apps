@@ -3,7 +3,7 @@
 ## Context
 This repository is a SharePoint Framework (SPFx) 1.21.1 solution (React 17.0.1, gulp toolchain, Node 22 LTS). Business data lives in SharePoint lists. Specs are in `docs/business-cycles/`.
 
-Workflow: Claude Code commits directly to `main`. There are no feature branches or PRs. You review commits on `main` (the latest commit or a given commit range). The commit message is the change description: its body holds `Closes #<n>`, `How to test:`, `Version: <old> -> <new>` and `Manual list changes:`.
+Workflow: Claude Code commits directly to `main`. There are no feature branches or PRs. You review commits on `main` (the latest commit or a given commit range). The commit message is the change description: its body holds `Closes #<n>`, `How to test:`, `Version: <old> -> <new>`, `Manual list changes:` and `Provisioning:`.
 
 ## Code Review Rules
 
@@ -27,6 +27,13 @@ Workflow: Claude Code commits directly to `main`. There are no feature branches 
 - Flag renamed or deleted columns and changed column types.
 - Flag changes in `/provisioning/` without a matching "Manual list changes:" section in the commit body.
 - Flag a renamed or deleted column without a migration note in the commit body.
+
+### Provisioning
+- Flag code that reads or writes a list, library or column that is not created by a script in `provisioning/<feature>/provision.ps1` already on `main` or in the same commit.
+- Flag a feature or fix commit whose body has no `Provisioning:` line, or whose `Provisioning:` line does not match the scripts changed in the commit (script path, what is new, run order).
+- Flag any web part, component or service code that creates lists, libraries, columns, content types, indexes or permissions at runtime.
+- Flag provisioning scripts that hardcode a tenant, site URL, client ID, user or secret; that give `-SiteUrl` or `-ClientId` a default value; that are not idempotent (create without checking first); or that rename, delete or change the type of an existing list or column.
+- Flag a provisioning script folder without a `README.md`, and a script change without a matching update to `docs/business-cycles/<cycle>.md`.
 
 ### Hardcoded environment values
 - Flag site URLs, list GUIDs, tenant names, and environment-specific IDs in code.

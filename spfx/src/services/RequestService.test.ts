@@ -1,15 +1,23 @@
 jest.mock('./sp');
 
-import { getRequestsByStatus } from './RequestService';
+import { Logger } from '@pnp/logging';
+import { RequestService } from './RequestService';
+import { ServiceError } from './ServiceError';
 
 // Take the helpers from the mocked module itself, so they control the same getSP the service uses.
 const { mockSPResult, mockSPError } = jest.requireMock<typeof import('./__mocks__/sp')>('./sp');
 
-describe('getRequestsByStatus', () => {
-  it('queries the list with select, expand, filter and top', async () => {
+describe('RequestService.getByStatus', () => {
+  const service = new RequestService('Requests');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('queries the list title from the constructor with select, expand, filter and top', async () => {
     const chain = mockSPResult([]);
 
-    await getRequestsByStatus('Requests', 'Submitted', 25);
+    await service.getByStatus('Submitted', 25);
 
     expect(chain.getByTitle).toHaveBeenCalledWith('Requests');
     expect(chain.select).toHaveBeenCalledWith('Id', 'Title', 'Status', 'Requester/Title');
@@ -22,7 +30,7 @@ describe('getRequestsByStatus', () => {
   it('uses a default page size of 50', async () => {
     const chain = mockSPResult([]);
 
-    await getRequestsByStatus('Requests', 'Draft');
+    await service.getByStatus('Draft');
 
     expect(chain.top).toHaveBeenCalledWith(50);
   });
@@ -33,7 +41,7 @@ describe('getRequestsByStatus', () => {
       { Id: 8, Title: 'Chair', Status: 'Submitted' }
     ]);
 
-    const result = await getRequestsByStatus('Requests', 'Submitted');
+    const result = await service.getByStatus('Submitted');
 
     expect(result).toEqual([
       { id: 7, title: 'Laptop', status: 'Submitted', requesterName: 'Alex Doe' },
@@ -44,14 +52,32 @@ describe('getRequestsByStatus', () => {
   it('returns an empty array when the list has no matching items', async () => {
     mockSPResult([]);
 
-    await expect(getRequestsByStatus('Requests', 'Closed')).resolves.toEqual([]);
+    await expect(service.getByStatus('Closed')).resolves.toEqual([]);
   });
 
-  it('rejects with a readable error when the call fails', async () => {
-    mockSPError(new Error('403 Forbidden'));
+  it('throws a ListNotFound error with the provisioning message when the list is missing', async () => {
+    mockSPError({ status: 404, message: 'List does not exist' });
 
-    await expect(getRequestsByStatus('Requests', 'Submitted')).rejects.toThrow(
-      'Could not load requests from "Requests": 403 Forbidden'
+    const error = await service.getByStatus('Submitted').catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ServiceError);
+    expect(error).toMatchObject({ kind: 'ListNotFound', listTitle: 'Requests', status: 404 });
+    expect((error as Error).message).toBe('List Requests not found. Run the provisioning script.');
+  });
+
+  it('throws an AccessDenied error on 403', async () => {
+    mockSPError({ status: 403, message: 'Forbidden' });
+
+    await expect(service.getByStatus('Submitted')).rejects.toMatchObject({ kind: 'AccessDenied' });
+  });
+
+  it('throws an Unknown error on any other failure and logs it without item data', async () => {
+    mockSPError(new Error('network down'));
+
+    await expect(service.getByStatus('Submitted')).rejects.toMatchObject({ kind: 'Unknown', status: undefined });
+    expect(Logger.write).toHaveBeenCalledTimes(1);
+    expect((Logger.write as jest.Mock).mock.calls[0][0]).toBe(
+      'RequestService.getByStatus failed on list "Requests" (status n/a)'
     );
   });
 });

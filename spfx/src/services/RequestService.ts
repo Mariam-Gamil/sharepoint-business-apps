@@ -1,18 +1,14 @@
 import { getSP } from './sp';
+import { toServiceError } from './ServiceError';
 import { RequestStatus } from '../logic/requestStatus';
+import { IRequestItem } from '../models/IRequestItem';
 
 /**
- * Example service: the pattern for list reads. Real services take their list title
- * from the config list and their columns from docs/business-cycles/<cycle>.md.
+ * Example service: the pattern for one list. Real services take the list title from the
+ * Config list or the property pane, and their columns from docs/business-cycles/<cycle>.md.
  */
 
-export interface IRequestItem {
-  id: number;
-  title: string;
-  status: RequestStatus;
-  requesterName: string;
-}
-
+/** Raw list item shape, using the internal column names. */
 interface IRequestListItem {
   Id: number;
   Title: string;
@@ -20,32 +16,37 @@ interface IRequestListItem {
   Requester?: { Title?: string };
 }
 
-export const REQUEST_FIELDS = ['Id', 'Title', 'Status', 'Requester/Title'];
+export class RequestService {
+  public static readonly fields: string[] = ['Id', 'Title', 'Status', 'Requester/Title'];
 
-export const mapRequest = (item: IRequestListItem): IRequestItem => ({
-  id: item.Id,
-  title: item.Title,
-  status: item.Status,
-  requesterName: item.Requester?.Title ?? ''
-});
+  private readonly _listTitle: string;
 
-/** Reads one page of requests with a given status. Status must be an indexed column. */
-export const getRequestsByStatus = async (
-  listTitle: string,
-  status: RequestStatus,
-  pageSize: number = 50
-): Promise<IRequestItem[]> => {
-  const safeStatus = status.replace(/'/g, "''");
-  try {
-    const items: IRequestListItem[] = await getSP()
-      .web.lists.getByTitle(listTitle)
-      .items.select(...REQUEST_FIELDS)
-      .expand('Requester')
-      .filter(`Status eq '${safeStatus}'`)
-      .top(pageSize)();
-    return items.map(mapRequest);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Could not load requests from "${listTitle}": ${message}`);
+  public constructor(listTitle: string) {
+    this._listTitle = listTitle;
   }
-};
+
+  public static mapItem(item: IRequestListItem): IRequestItem {
+    return {
+      id: item.Id,
+      title: item.Title,
+      status: item.Status,
+      requesterName: item.Requester?.Title ?? ''
+    };
+  }
+
+  /** Reads one page of requests with a given status. Status must be an indexed column. */
+  public async getByStatus(status: RequestStatus, pageSize: number = 50): Promise<IRequestItem[]> {
+    const safeStatus = status.replace(/'/g, "''");
+    try {
+      const items: IRequestListItem[] = await getSP()
+        .web.lists.getByTitle(this._listTitle)
+        .items.select(...RequestService.fields)
+        .expand('Requester')
+        .filter(`Status eq '${safeStatus}'`)
+        .top(pageSize)();
+      return items.map(RequestService.mapItem);
+    } catch (error) {
+      throw toServiceError(error, 'RequestService', 'getByStatus', this._listTitle);
+    }
+  }
+}
