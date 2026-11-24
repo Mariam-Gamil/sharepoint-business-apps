@@ -3,7 +3,7 @@
 ## Context
 This repository is a SharePoint Framework (SPFx) 1.21.1 solution (React 17.0.1, gulp toolchain, Node 22 LTS). Business data lives in SharePoint lists. Specs are in `docs/business-cycles/`.
 
-Workflow: Claude Code commits directly to `main`. There are no feature branches or PRs. You review commits on `main` (the latest commit or a given commit range). The commit message is the change description: its body holds `Closes #<n>`, `How to test:`, `Version: <old> -> <new>`, `Manual list changes:` and `Provisioning:`.
+Workflow: spec and issue work is done by Claude Code with `/implement-spec` on a `feature/<issue-number>-<short-name>` branch and a PR. You review the branch against `main` (`/codex:review --base main`). The PR description is the change description: it follows `.github/pull_request_template.md` (`Closes #<n>`, How to test on the Dev test page, Version, Provisioning). One-off setup and chore tasks that the human explicitly asks for are committed directly to `main`; when you review one of those, use the commit message as the description. Flag spec or issue work committed directly to `main`.
 
 ## Code Review Rules
 
@@ -34,7 +34,7 @@ Workflow: Claude Code commits directly to `main`. There are no feature branches 
 - Flag test files that are not excluded from the gulp build in `tsconfig.json`, and `npm test` or the ship build failing.
 
 ### Correctness against the spec
-- Compare the code with the issue named in the commit message (`#<n>`) and `docs/business-cycles/*.md`: statuses, roles, transitions, validation rules.
+- Compare the code with the issue linked in the PR (`Closes #<n>`) and `docs/business-cycles/*.md`: statuses, roles, transitions, validation rules.
 - Flag any behavior that contradicts the spec, and any rule in the spec that the code does not implement.
 
 ### Error handling
@@ -42,12 +42,12 @@ Workflow: Claude Code commits directly to `main`. There are no feature branches 
 
 ### Schema safety
 - Flag renamed or deleted columns and changed column types.
-- Flag changes in `provisioning/` or in list usage without a filled `Provisioning:` section in the commit body.
-- Flag a renamed or deleted column without a migration note in the commit body.
+- Flag changes in `provisioning/` or in list usage without a filled "Provisioning" section in the PR description.
+- Flag a renamed or deleted column without a migration note in the PR description.
 
 ### Provisioning
-- Flag code that reads or writes a list, library or column that is not created by a script in `provisioning/`, and a commit with such code but no filled `Provisioning:` section in the commit body.
-- Flag a `Provisioning:` section that does not match the scripts changed in the commit (script path, what is new, run order).
+- Flag code that reads or writes a list, library or column that is not created by a script in `provisioning/`, and a PR with such code but no filled "Provisioning" section.
+- Flag a "Provisioning" section that does not match the scripts changed in the PR (script path, what is new, run order).
 - Flag any runtime schema creation from web part code (creating lists, columns, content types, indexes or permissions with PnPjs or REST).
 - Flag provisioning scripts that: are not idempotent (create without checking for existence); rename, delete or retype an existing list or column (`Remove-PnPList`, `Remove-PnPField`, changing a type, changing an internal name); hardcode a tenant, site URL, client ID, user or secret; have default values for `-SiteUrl` or `-ClientId`; lack an index on a column the code filters or sorts on; or differ from the columns and internal names in `docs/business-cycles/`.
 - Flag a changed script without a matching update to the spec in `docs/business-cycles/`.
@@ -57,8 +57,8 @@ Workflow: Claude Code commits directly to `main`. There are no feature branches 
 - Flag site URLs, list GUIDs, tenant names, and environment-specific IDs in code.
 
 ### Release hygiene and toolchain
-- Flag a feature or fix commit without a version bump in `spfx/config/package-solution.json` and `spfx/package.json`, or a bump that does not match `Version:` in the commit body.
-- Flag a feature or fix commit whose body is missing `Closes #<n>`, `How to test:` or `Manual list changes:`.
+- Flag a feature or fix PR without a version bump in `spfx/config/package-solution.json` and `spfx/package.json`, or a bump that does not match the Version section of the PR description.
+- Flag a PR whose description is missing `Closes #<n>`, How to test steps for the Dev test page, the Version section or the Provisioning section.
 - Flag any committed `.sppkg` or build output.
 - Flag changes to `package-solution.json` that alter permissions or deployment scope without the issue asking for it.
 - Flag any change to SPFx, Node, React, or `@microsoft/*` package versions unless the issue is an upgrade issue.
