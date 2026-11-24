@@ -16,6 +16,23 @@ Workflow: Claude Code commits directly to `main`. There are no feature branches 
 - Flag queries on large lists without indexed filters or paging (the list view threshold is 5000 items).
 - Flag N+1 query patterns, missing `select`/`top`, and unbounded loops.
 
+### Data access layer
+- Flag any PnPjs, `SPHttpClient` or `fetch` call to SharePoint outside `src/services/`, including calls inside web part classes and React components.
+- Flag any new `spfi()` instance. The only one allowed is in `src/services/sp.ts`.
+- Flag queries without `.select()` and `.top()`, filters on columns the spec does not list as indexed, lookup or person columns read with a second request instead of `.expand()`, and lists that may exceed 5000 items without paging.
+- Flag hardcoded list titles, library titles, folder paths, GUIDs or site URLs. They must come from the Config list or the property pane.
+- Flag column names that are not the internal names in `docs/business-cycles/`.
+
+### Business logic
+- Flag business rules (status transitions, validation, approval permissions, thresholds, totals) written inside components or services instead of `src/logic/`.
+- Flag functions in `src/logic/` that import PnPjs, React or SharePoint types, or that read global state. They must be pure.
+- Flag hardcoded thresholds in `src/logic/`. They must arrive as parameters.
+
+### Unit tests
+- Flag a new or changed service or `src/logic/` function without a test, and bug fixes without a regression test.
+- Flag tests that call the network or real SharePoint, snapshot tests used for logic, and tests that mock the function being tested.
+- Flag test files that are not excluded from the gulp build in `tsconfig.json`, and `npm test` or the ship build failing.
+
 ### Correctness against the spec
 - Compare the code with the issue named in the commit message (`#<n>`) and `docs/business-cycles/*.md`: statuses, roles, transitions, validation rules.
 - Flag any behavior that contradicts the spec, and any rule in the spec that the code does not implement.
@@ -25,15 +42,16 @@ Workflow: Claude Code commits directly to `main`. There are no feature branches 
 
 ### Schema safety
 - Flag renamed or deleted columns and changed column types.
-- Flag changes in `/provisioning/` without a matching "Manual list changes:" section in the commit body.
+- Flag changes in `provisioning/` or in list usage without a filled `Provisioning:` section in the commit body.
 - Flag a renamed or deleted column without a migration note in the commit body.
 
 ### Provisioning
-- Flag code that reads or writes a list, library or column that is not created by a script in `provisioning/<feature>/provision.ps1` already on `main` or in the same commit.
-- Flag a feature or fix commit whose body has no `Provisioning:` line, or whose `Provisioning:` line does not match the scripts changed in the commit (script path, what is new, run order).
-- Flag any web part, component or service code that creates lists, libraries, columns, content types, indexes or permissions at runtime.
-- Flag provisioning scripts that hardcode a tenant, site URL, client ID, user or secret; that give `-SiteUrl` or `-ClientId` a default value; that are not idempotent (create without checking first); or that rename, delete or change the type of an existing list or column.
-- Flag a provisioning script folder without a `README.md`, and a script change without a matching update to `docs/business-cycles/<cycle>.md`.
+- Flag code that reads or writes a list, library or column that is not created by a script in `provisioning/`, and a commit with such code but no filled `Provisioning:` section in the commit body.
+- Flag a `Provisioning:` section that does not match the scripts changed in the commit (script path, what is new, run order).
+- Flag any runtime schema creation from web part code (creating lists, columns, content types, indexes or permissions with PnPjs or REST).
+- Flag provisioning scripts that: are not idempotent (create without checking for existence); rename, delete or retype an existing list or column (`Remove-PnPList`, `Remove-PnPField`, changing a type, changing an internal name); hardcode a tenant, site URL, client ID, user or secret; have default values for `-SiteUrl` or `-ClientId`; lack an index on a column the code filters or sorts on; or differ from the columns and internal names in `docs/business-cycles/`.
+- Flag a changed script without a matching update to the spec in `docs/business-cycles/`.
+- Flag a provisioning script folder without a `README.md`.
 
 ### Hardcoded environment values
 - Flag site URLs, list GUIDs, tenant names, and environment-specific IDs in code.
