@@ -1,0 +1,43 @@
+# AGENTS.md: Instructions for Codex
+
+## Context
+This repository is a SharePoint Framework (SPFx) 1.21.1 solution (React 17.0.1, gulp toolchain, Node 22 LTS). Business data lives in SharePoint lists. Specs are in `docs/business-cycles/`.
+
+## Code Review Rules
+
+### Security and permissions
+- Flag secrets or tokens in code, hardcoded user data, and data shown to users who should not see it.
+- Flag unsafe HTML (`dangerouslySetInnerHTML`, unescaped user input).
+- Flag security enforced only in the UI. Access control must come from SharePoint permissions or the flow.
+
+### Data access and performance
+- Flag queries on large lists without indexed filters or paging (the list view threshold is 5000 items).
+- Flag N+1 query patterns, missing `select`/`top`, and unbounded loops.
+
+### Correctness against the spec
+- Compare the code with the linked issue and `docs/business-cycles/*.md`: statuses, roles, transitions, validation rules.
+- Flag any behavior that contradicts the spec, and any rule in the spec that the code does not implement.
+
+### Error handling
+- Flag unhandled promise rejections, swallowed errors, and data calls with no visible error state in the UI.
+
+### Schema safety
+- Flag renamed or deleted columns and changed column types.
+- Flag changes in `/provisioning/` without a matching "Manual list changes" section in the PR description.
+
+### Hardcoded environment values
+- Flag site URLs, list GUIDs, tenant names, and environment-specific IDs in code.
+
+### Release hygiene and toolchain
+- Flag a missing version bump in `spfx/config/package-solution.json` and `spfx/package.json`.
+- Flag any committed `.sppkg` or build output.
+- Flag changes to `package-solution.json` that alter permissions or deployment scope without the issue asking for it.
+- Flag any change to SPFx, Node, React, or `@microsoft/*` package versions unless the issue is an upgrade issue.
+- Flag any use of Heft (`@rushstack/heft`, `heft` commands, Heft config files) or of the hosted workbench in code or docs. This project uses gulp and SPFx 1.21.1.
+
+### Accessibility (flag only when a user could be blocked)
+- Inputs without labels, interactive elements not reachable by keyboard, status shown by color only.
+
+## Output format
+- Start with a one-line verdict.
+- List findings with file and line, the problem, and a suggested fix.
