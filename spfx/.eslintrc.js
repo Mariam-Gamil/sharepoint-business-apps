@@ -7,7 +7,8 @@ module.exports = {
       files: ['*.ts', '*.tsx'],
       parser: '@typescript-eslint/parser',
       'parserOptions': {
-        'project': './tsconfig.json',
+        // tsconfig.jest.json covers test files and __mocks__, which tsconfig.json excludes from the bundle.
+        'project': ['./tsconfig.json', './tsconfig.jest.json'],
         'ecmaVersion': 2018,
         'sourceType': 'module'
       },
