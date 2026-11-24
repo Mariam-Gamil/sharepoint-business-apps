@@ -5,6 +5,6 @@
     "esModuleInterop": true,
     "types": ["webpack-env", "jest", "node"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "jest.setup.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "jest.setup.ts", "jest.scss.d.ts"],
   "exclude": []
 }

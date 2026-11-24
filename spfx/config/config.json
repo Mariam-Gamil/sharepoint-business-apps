@@ -9,10 +9,19 @@
           "manifest": "./src/webparts/helloCycle/HelloCycleWebPart.manifest.json"
         }
       ]
+    },
+    "announcements-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/announcements/AnnouncementsWebPart.js",
+          "manifest": "./src/webparts/announcements/AnnouncementsWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
   "localizedResources": {
-    "HelloCycleWebPartStrings": "lib/webparts/helloCycle/loc/{locale}.js"
+    "HelloCycleWebPartStrings": "lib/webparts/helloCycle/loc/{locale}.js",
+    "AnnouncementsWebPartStrings": "lib/webparts/announcements/loc/{locale}.js"
   }
 }
