@@ -1,33 +1,32 @@
-# Provisioning template
+# <Feature name>: provisioning
 
-Copy this folder to `provisioning/<feature>/` and edit only the **Definitions** section of `provision.ps1`. Then rewrite this README for the feature.
+Copy this folder to `provisioning/<feature>/`, edit the Definitions section of `provision.ps1`, and rewrite this README for the feature. Rules and requirements are in [`../README.md`](../README.md).
+
+Spec: `docs/business-cycles/<cycle>.md`
 
 ## What it creates
-<List every list, library, column (internal name, type, indexed), group and Config item. These must match `docs/business-cycles/<cycle>.md`.>
-
-The template itself defines one example list, `ExampleList`, with the columns `ExampleStatus` (Choice, indexed), `ExampleAmount` (Number) and `ExampleOwner` (User, indexed), and versioning turned on.
+| Kind | Name (internal) | Type / details | Indexed | Notes |
+|------|-----------------|----------------|---------|-------|
+| List | `<ListTitle>` | GenericList, versioning on | | |
+| Column | `<ListTitle>/<InternalName>` | Choice: `A`, `B` | yes | used in filters |
+| Group | `<Group name>` | `<Role>` on `<ListTitle>` | | members added by hand |
+| Config item | `<Title>` | `Value = <value>` | | starter value, never overwritten |
 
 ## How to run
-Requirements: PowerShell 7.4+, the PnP.PowerShell module, and an Entra ID app registration for interactive sign-in.
-
 ```powershell
-Install-Module PnP.PowerShell -Scope CurrentUser   # once
-./provision.ps1 -SiteUrl "https://<tenant>.sharepoint.com/sites/<site>" -ClientId "<app-client-id>"
+./provision.ps1 -SiteUrl https://<tenant>.sharepoint.com/sites/<site> -ClientId <entra-app-id>
 ```
+Run order: Dev, then Test, then Prod. On each site, run this script first, then upload the `.sppkg`.
 
-Run order: **Dev, then Test, then Prod.** On each site, run the script first, then upload the `.sppkg`.
-
-The script is idempotent. Running it again only prints `[skipped]` lines. It never renames, deletes or changes the type of an existing list or column. If a column already exists with a different type, it stops with an error.
-
-## How to verify
-- [ ] The script ends with `Done.` and no errors.
-- [ ] Each list exists, with versioning on where the spec needs it.
-- [ ] Each column exists with the right internal name and type (List settings, then the column, then check `Field=` in the URL).
-- [ ] Columns used in filters or sorts appear under List settings, then Indexed columns.
-- [ ] Groups exist with the right members (members are added by hand).
-- [ ] Config items exist with the right values.
-- [ ] Running the script a second time reports only `[skipped]`.
+## Verification checklist
+- [ ] The run ends with `Done.` and no errors.
+- [ ] Every row in "What it creates" exists on the site.
+- [ ] Column internal names match the spec (List settings > column > `Field=` in the URL).
+- [ ] Indexed columns appear under List settings > Indexed columns.
+- [ ] Versioning is on where the table says so.
+- [ ] Groups have the right permission level on the right scope.
+- [ ] A second run prints only `skipped` lines.
 
 ## Permissions needed
-- The person running it: Site Owner on the target site (Site Collection Admin if the script creates site groups and owners can't).
-- The app registration: delegated SharePoint `AllSites.FullControl` (or `AllSites.Manage` if no groups are created). Sign-in is interactive, as that person.
+- Person running the script: <TODO: for example Site Owner, or Site Collection Admin if it creates groups>
+- Entra app registration: see "Entra app registration" in [`../README.md`](../README.md).

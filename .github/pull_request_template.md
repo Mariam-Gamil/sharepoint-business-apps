@@ -14,10 +14,12 @@ Closes #<issue>
 - Old: x.y.z.0
 - New: x.y.z.0
 
-## Manual list changes (Test/Prod)
-- [ ] None
-- [ ] Yes, list every list/column/permission change below:
-  - ...
+## Provisioning
+- [ ] No list, library, column, index or permission changes
+- [ ] Yes. Script: `provisioning/<feature>/provision.ps1`
+  - What is new: ...
+  - Run order: run the script on the target site first, then upload the package
+  - Spec updated in docs/business-cycles: yes / no
 
 ## Checklist
 - [ ] Ship build passes (`gulp clean && gulp bundle --ship && gulp package-solution --ship`)
