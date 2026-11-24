@@ -3,6 +3,8 @@
 ## Context
 This repository is a SharePoint Framework (SPFx) 1.21.1 solution (React 17.0.1, gulp toolchain, Node 22 LTS). Business data lives in SharePoint lists. Specs are in `docs/business-cycles/`.
 
+Workflow: Claude Code commits directly to `main`. There are no feature branches or PRs. You review commits on `main` (the latest commit or a given commit range). The commit message is the change description: its body holds `Closes #<n>`, `How to test:`, `Version: <old> -> <new>` and `Manual list changes:`.
+
 ## Code Review Rules
 
 ### Security and permissions
@@ -15,7 +17,7 @@ This repository is a SharePoint Framework (SPFx) 1.21.1 solution (React 17.0.1, 
 - Flag N+1 query patterns, missing `select`/`top`, and unbounded loops.
 
 ### Correctness against the spec
-- Compare the code with the linked issue and `docs/business-cycles/*.md`: statuses, roles, transitions, validation rules.
+- Compare the code with the issue named in the commit message (`#<n>`) and `docs/business-cycles/*.md`: statuses, roles, transitions, validation rules.
 - Flag any behavior that contradicts the spec, and any rule in the spec that the code does not implement.
 
 ### Error handling
@@ -23,13 +25,15 @@ This repository is a SharePoint Framework (SPFx) 1.21.1 solution (React 17.0.1, 
 
 ### Schema safety
 - Flag renamed or deleted columns and changed column types.
-- Flag changes in `/provisioning/` without a matching "Manual list changes" section in the PR description.
+- Flag changes in `/provisioning/` without a matching "Manual list changes:" section in the commit body.
+- Flag a renamed or deleted column without a migration note in the commit body.
 
 ### Hardcoded environment values
 - Flag site URLs, list GUIDs, tenant names, and environment-specific IDs in code.
 
 ### Release hygiene and toolchain
-- Flag a missing version bump in `spfx/config/package-solution.json` and `spfx/package.json`.
+- Flag a feature or fix commit without a version bump in `spfx/config/package-solution.json` and `spfx/package.json`, or a bump that does not match `Version:` in the commit body.
+- Flag a feature or fix commit whose body is missing `Closes #<n>`, `How to test:` or `Manual list changes:`.
 - Flag any committed `.sppkg` or build output.
 - Flag changes to `package-solution.json` that alter permissions or deployment scope without the issue asking for it.
 - Flag any change to SPFx, Node, React, or `@microsoft/*` package versions unless the issue is an upgrade issue.
