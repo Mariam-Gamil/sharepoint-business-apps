@@ -87,6 +87,14 @@ describe('AnnouncementService.getFeatured', () => {
     });
   });
 
+  it.each([0, -1])('returns [] without calling SharePoint when maxItems is %p', async (maxItems) => {
+    const chain = mockSPResult([{ Id: 1, Title: 'Should not be read', Created: '2026-05-13T13:47:00Z' }]);
+
+    await expect(service.getFeatured(maxItems)).resolves.toEqual([]);
+    expect(chain).not.toHaveBeenCalled();
+    expect(chain.top).not.toHaveBeenCalled();
+  });
+
   it('returns an empty array when no record is Featured', async () => {
     mockSPResult([]);
 

@@ -68,6 +68,10 @@ export class AnnouncementService implements IAnnouncementService {
    * so the query stays under the list view threshold.
    */
   public async getFeatured(maxItems: number): Promise<IAnnouncement[]> {
+    // Nothing to show: do not send `$top=0` (or a negative value) to SharePoint.
+    if (!(maxItems > 0)) {
+      return [];
+    }
     try {
       const items: IAnnouncementListItem[] = await getSP()
         .web.lists.getByTitle(this._listTitle)

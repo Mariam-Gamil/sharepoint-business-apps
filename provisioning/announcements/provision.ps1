@@ -57,6 +57,32 @@ function Write-Skipped([string] $What) {
     Write-Host "  skipped: $What (already exists)" -ForegroundColor DarkGray
 }
 
+$script:WarningCount = 0
+
+function Write-ManualFix([string] $What) {
+    # Something the spec needs but this script must not change on an existing column. An admin fixes it by hand.
+    $script:WarningCount++
+    Write-Warning "  manual fix needed: $What"
+}
+
+function Find-Field {
+    # Returns the column, or $null when it does not exist. The PnP docs do not say whether Get-PnPField
+    # returns nothing or throws for a missing column, so both are handled. Authentication, permission and
+    # network errors are rethrown so they never look like "column missing".
+    param(
+        [Parameter(Mandatory = $true)] [string] $List,
+        [Parameter(Mandatory = $true)] [string] $Identity
+    )
+    try {
+        return Get-PnPField -List $List -Identity $Identity -ErrorAction Stop
+    } catch {
+        if ($_.Exception.Message -match '401|403|Unauthorized|Forbidden|Access denied|access is denied|timed out|connection|No connection') {
+            throw
+        }
+        return $null
+    }
+}
+
 function Ensure-List {
     param(
         [Parameter(Mandatory = $true)] [string] $Title,
@@ -92,7 +118,7 @@ function Ensure-Field {
         [string] $LookupField = 'Title'
     )
 
-    $existing = Get-PnPField -List $List -Identity $InternalName -ErrorAction SilentlyContinue
+    $existing = Find-Field -List $List -Identity $InternalName
     if ($null -ne $existing -and $existing.InternalName -ne $InternalName) {
         # -Identity can also match a display name. The web part reads internal names, so a mismatch must stop the run.
         throw "Column '$List/$InternalName' was matched to an existing column with internal name '$($existing.InternalName)'. The spec's internal name does not match this list. Update the spec (DEC-03) before running again."
@@ -108,6 +134,10 @@ function Ensure-Field {
             throw "Column '$List/$InternalName' exists as '$($existing.TypeAsString)' but the spec says '$Type'. This script never retypes a column. Write a migration note instead."
         }
         Write-Skipped "column '$List/$InternalName' ($Type)"
+        # Existing columns are never changed. Category options are not checked: admins may rename or remove them (spec).
+        if ($Required -and -not $existing.Required) {
+            Write-ManualFix "column '$List/$InternalName' is not required, but the spec requires it. Set 'Require that this column contains information' in List settings."
+        }
         return
     }
 
@@ -150,7 +180,7 @@ function Ensure-Index {
         [Parameter(Mandatory = $true)] [string] $List,
         [Parameter(Mandatory = $true)] [string] $InternalName
     )
-    $field = Get-PnPField -List $List -Identity $InternalName -ErrorAction SilentlyContinue
+    $field = Find-Field -List $List -Identity $InternalName
     if ($null -eq $field) {
         throw "Cannot index '$List/$InternalName': the column does not exist. Call Ensure-Field first."
     }
@@ -267,4 +297,4 @@ Ensure-Index -List $ListTitle -InternalName 'Featured'
 Ensure-Index -List $ListTitle -InternalName 'Created'
 
 Write-Host ''
-Write-Host "Done. Created: $($script:CreatedCount). Skipped: $($script:SkippedCount)."
+Write-Host "Done. Created: $($script:CreatedCount). Skipped: $($script:SkippedCount). Manual fixes needed: $($script:WarningCount)."
