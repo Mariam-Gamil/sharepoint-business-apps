@@ -25,6 +25,7 @@ export const AnnouncementCard = ({ announcement }: IAnnouncementCardProps): JSX.
     <article className={styles.card}>
       <img className={styles.image} src={imageSrc} alt="" onError={onImageError} />
       <div className={styles.body}>
+        {announcement.category && <span className={styles.category}>{announcement.category}</span>}
         <h3 className={styles.cardTitle}>
           {link ? (
             <a className={styles.titleLink} href={link} target="_blank" rel="noopener noreferrer">
@@ -34,10 +35,10 @@ export const AnnouncementCard = ({ announcement }: IAnnouncementCardProps): JSX.
             announcement.title
           )}
         </h3>
-        {announcement.category && <p className={styles.category}>{announcement.category}</p>}
         <p className={styles.description}>{announcement.description}</p>
         <p className={styles.meta}>
           <span className={styles.author}>{announcement.createdBy}</span>
+          <span className={styles.separator} aria-hidden="true">·</span>
           <span className={styles.date}>
             <span aria-hidden="true">📅</span> {formatAnnouncementDate(announcement.created)}
           </span>

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DefaultButton, Spinner, SpinnerSize } from '@fluentui/react';
+import { Link, Spinner, SpinnerSize } from '@fluentui/react';
 import styles from './Announcements.module.scss';
 import type { IAnnouncementsProps } from './IAnnouncementsProps';
 import type { IAnnouncement } from '../../../models/IAnnouncement';
@@ -54,7 +54,9 @@ const Announcements = (props: IAnnouncementsProps): JSX.Element => {
       <div className={styles.header}>
         <h2 className={styles.widgetTitle}>{widgetTitle}</h2>
         {shouldShowViewAll(viewAllUrl) && (
-          <DefaultButton className={styles.viewAll} href={viewAllUrl.trim()} text="View all" />
+          <Link className={styles.viewAll} href={viewAllUrl.trim()}>
+            View all<span className={styles.arrow} aria-hidden="true"> →</span>
+          </Link>
         )}
       </div>
 
