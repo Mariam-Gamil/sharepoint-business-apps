@@ -66,21 +66,20 @@ function Write-ManualFix([string] $What) {
 }
 
 function Find-Field {
-    # Returns the column, or $null when it does not exist. The PnP docs do not say whether Get-PnPField
-    # returns nothing or throws for a missing column, so both are handled. Authentication, permission and
-    # network errors are rethrown so they never look like "column missing".
+    # Returns the column whose internal name is exactly $Identity, or $null when the list has none.
+    # It reads all of the list's columns instead of asking for one by -Identity, so "missing" never depends
+    # on how Get-PnPField reports a not-found column. Any error while reading (sign-in, permission,
+    # throttling, server) stops the script, because $ErrorActionPreference is 'Stop'.
     param(
         [Parameter(Mandatory = $true)] [string] $List,
         [Parameter(Mandatory = $true)] [string] $Identity
     )
-    try {
-        return Get-PnPField -List $List -Identity $Identity -ErrorAction Stop
-    } catch {
-        if ($_.Exception.Message -match '401|403|Unauthorized|Forbidden|Access denied|access is denied|timed out|connection|No connection') {
-            throw
-        }
+    $all = @(Get-PnPField -List $List -ErrorAction Stop)
+    $match = @($all | Where-Object { $_.InternalName -ceq $Identity })
+    if ($match.Count -eq 0) {
         return $null
     }
+    return $match[0]
 }
 
 function Ensure-List {
@@ -119,10 +118,6 @@ function Ensure-Field {
     )
 
     $existing = Find-Field -List $List -Identity $InternalName
-    if ($null -ne $existing -and $existing.InternalName -ne $InternalName) {
-        # -Identity can also match a display name. The web part reads internal names, so a mismatch must stop the run.
-        throw "Column '$List/$InternalName' was matched to an existing column with internal name '$($existing.InternalName)'. The spec's internal name does not match this list. Update the spec (DEC-03) before running again."
-    }
     if ($null -eq $existing) {
         $sameTitle = @(Get-PnPField -List $List | Where-Object { $_.Title -eq $DisplayName -and $_.InternalName -ne $InternalName })
         if ($sameTitle.Count -gt 0) {
