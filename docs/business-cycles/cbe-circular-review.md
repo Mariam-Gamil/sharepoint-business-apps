@@ -37,7 +37,7 @@ Existing library created and filled by the worker. Title is configurable (defaul
 | Effective date | `EffectiveDate` | Date only | No | Read only. Empty → "Not stated". |
 | Required actions | `RequiredActionsEn` | Multiple lines, plain | No | Read only. One action per line, shown as a bulleted list; blank lines ignored. Empty → "None stated". |
 | Suggested teams | `SuggestedTeams` | Choice, multi | Worker | Read only. The AI's suggestion; never edited. |
-| Final teams | `FinalTeams` | Choice, multi: Credit, Finance, Legal, Compliance, Operations, IT | No | **Written on Approve only.** Six checkboxes in this order, pre-filled from the item's current value. |
+| Final teams | `FinalTeams` | Choice, multi: Credit, Finance, Legal, Compliance, Operations, IT | No | **Written on Approve only.** Six checkboxes in this order, pre-filled from the item's current value, or from `SuggestedTeams` when it is empty (DEC-02). |
 | Reason | `Reason` | Multiple lines, plain | Worker | Read only. Why the AI picked those teams. |
 | Confidence | `Confidence` | Choice: High, Medium, Low | Worker | Read only. Badge with a text label. |
 | Review status | `ReviewStatus` | Choice: Needs manual review, Awaiting review, Approved, Rejected, Emailed, Failed | Yes | **Written: Approved or Rejected only.** Filtered on, so it **must be indexed**. |
@@ -49,7 +49,7 @@ Existing library created and filled by the worker. Title is configurable (defaul
 | Processed at | `ProcessedAt` | Date and time | Worker | Read only. Sort key (newest first), so it **must be indexed**. |
 | Failure reason | `FailureReason` | Single line of text | No | Not shown in v1. |
 
-Indexes needed (5,000-item list view threshold): `ReviewStatus` and `ProcessedAt`. The provisioning script `provisioning/cbe-circular-review/provision.ps1` checks that the library and every column above exist (reports, never creates) and adds only these two indexes when they are missing.
+Indexes needed (5,000-item list view threshold): `ReviewStatus` and `ProcessedAt`. The worker's setup creates them (DEC-03). The check script `provisioning/cbe-circular-review/provision.ps1` verifies that the library, every column above and both indexes exist, and reports anything missing. It never creates or changes anything.
 
 ### Web part properties (CBE Circular Review web part)
 | Property | Type | Required | Default | Notes |
@@ -106,7 +106,11 @@ None from the web part. The worker emails the teams after approval.
 - Arabic UI text (strings are in loc files so it can be added later).
 - Showing `FailureReason` or `FileSha256`.
 
+## Decisions
+Owner answers, 2026-11-30:
+- **DEC-01 Search scope**: the search box filters only the circulars already loaded for the selected tab (title and summary are long-text columns that SharePoint can't filter on the server above 5,000 items). No full-library search in v1.
+- **DEC-02 Empty Final teams**: when an Awaiting review circular has an empty `FinalTeams`, the six checkboxes start ticked from `SuggestedTeams` (known team values only). When `FinalTeams` has values, they start from `FinalTeams`. Nothing is written until the reviewer approves.
+- **DEC-03 Indexes**: the worker's setup owns the indexes on `ReviewStatus` and `ProcessedAt`. `provisioning/cbe-circular-review/provision.ps1` only checks that the library, the columns and both indexes exist and reports anything missing. It creates and changes nothing.
+
 ## Open questions
-1. **Search scope**: title and summary are long-text columns, which SharePoint can't filter on the server above 5,000 items. Proposed: the search only filters the circulars already loaded for the selected tab. OK, or is a full-library search required?
-2. **Empty Final teams**: if the worker leaves `FinalTeams` empty, proposed: the checkboxes start empty and the reviewer picks teams. Or should they start from `SuggestedTeams`?
-3. **Indexes on a worker-owned library**: proposed: the provisioning script adds indexes on `ReviewStatus` and `ProcessedAt` if missing (no column changes). OK, or does the worker's setup own the indexes too?
+None

@@ -4,6 +4,7 @@ No PnPjs, no React, no globals. "Now" and the user id come in as parameters. Eac
 
 | Function | Signature | Rule (spec ref) |
 |---|---|---|
+| `initialTeams` | `(finalTeams: string[], suggestedTeams: string[]) => Team[]` | FinalTeams when set, else known SuggestedTeams, picker order (DEC-02) |
 | `canDecide` | `(status: string, canEditItems: boolean) => boolean` | Only Awaiting review, only editors (FR-011, FR-012, FR-020) |
 | `validateApprove` | `(finalTeams: string[]) => { ok: true } \| { ok: false; reason: 'NoTeam' }` | ≥1 known team (FR-013) |
 | `validateReject` | `(note: string) => { ok: true } \| { ok: false; reason: 'NoNote' }` | Non-blank note (FR-014) |

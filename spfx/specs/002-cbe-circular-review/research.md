@@ -51,8 +51,8 @@ No NEEDS CLARIFICATION remained in Technical Context. These are the technical de
 
 ## R8. Provisioning
 
-- **Decision**: `provisioning/cbe-circular-review/provision.ps1` (from `_template`) with mandatory `-SiteUrl`, `-ClientId` and `-LibraryTitle` (default "CBE Regulations"). It checks that the library and every column in the contract exist and prints any that are missing, without creating them. It sets `Indexed = $true` on `ReviewStatus` and `ProcessedAt` only if not already indexed. It is idempotent and creates nothing else.
-- **Rationale**: CLAUDE.md requires a script for any index change. The spec forbids column changes, and an index is not a column change. The human runs it.
+- **Decision**: `provisioning/cbe-circular-review/provision.ps1` (from `_template`) with mandatory `-SiteUrl`, `-ClientId` and `-LibraryTitle` (default "CBE Regulations"). It checks that the library, every column in the contract and the indexes on `ReviewStatus` and `ProcessedAt` exist, and prints anything missing. It creates and changes nothing (owner decision DEC-03: the worker's setup owns the indexes).
+- **Rationale**: the library, columns and indexes belong to the worker. A read-only check gives the human a clear pre-flight before uploading the package. The human runs it.
 
 ## R9. Panel on narrow screens and theming
 

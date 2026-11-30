@@ -17,7 +17,7 @@ Source of truth for column internal names: [spec.md → Column contract](spec.md
 | effectiveDateText | `FieldValuesAsText/EffectiveDate` | string | Empty → "Not stated" in UI |
 | requiredActions | `RequiredActionsEn` | string[] | `parseRequiredActions` (split lines, trim, drop blanks) |
 | suggestedTeams | `SuggestedTeams` | Team[] | Unknown values kept as text |
-| finalTeams | `FinalTeams` | Team[] | |
+| finalTeams | `FinalTeams` | Team[] | Picker starts from this, or from suggestedTeams when empty (`initialTeams`, DEC-02) |
 | reason | `Reason` | string | |
 | confidence | `Confidence` | `'High' \| 'Medium' \| 'Low' \| ''` | |
 | status | `ReviewStatus` | ReviewStatus \| string | Unknown values appear only under All |

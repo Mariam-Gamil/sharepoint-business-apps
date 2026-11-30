@@ -32,7 +32,7 @@ A reviewer opens the review page, sees the circulars awaiting review (newest fir
 
 **Acceptance Scenarios**:
 
-1. **Given** a circular awaiting review, **When** the reviewer opens it, **Then** all analysis fields are shown read-only, the final teams checkboxes are pre-filled from the item's current final teams, and Approve and Reject are available.
+1. **Given** a circular awaiting review, **When** the reviewer opens it, **Then** all analysis fields are shown read-only, the final teams checkboxes are pre-filled from the item's current final teams (or from the suggested teams when final teams is empty, DEC-02), and Approve and Reject are available.
 2. **Given** the details are open, **When** the reviewer clears every team and presses Approve, **Then** a validation message says at least one team is required and nothing is saved.
 3. **Given** at least one team is selected, **When** the reviewer presses Approve, **Then** a confirmation names the teams (for example "Approve and notify Compliance, IT?").
 4. **Given** the reviewer confirms, **When** the save succeeds, **Then** the item's status is Approved, final teams and note are saved, reviewed-by is the current user, reviewed-at is the current time (UTC), the details close, a success message appears, and the list and counts refresh.
@@ -139,7 +139,7 @@ A user without edit rights on the library opens the page and can browse and open
 
 - **FR-009**: Selecting a circular MUST open its details showing: title, summary, effective date ("Not stated" when empty), required actions as a bulleted list (one per line), suggested teams, reason, confidence, processed at, a link that opens the PDF in a new tab, and a "CBE source" link.
 - **FR-010**: Every text block that may contain Arabic (title, summary, required actions, reason, review note) MUST set its reading direction from its content.
-- **FR-011**: When the circular is awaiting review and the user can edit items, the details MUST allow editing final teams (six options: Credit, Finance, Legal, Compliance, Operations, IT, pre-filled from the item's final teams) and the review note, and MUST offer Approve and Reject.
+- **FR-011**: When the circular is awaiting review and the user can edit items, the details MUST allow editing final teams (six options: Credit, Finance, Legal, Compliance, Operations, IT, pre-filled from the item's final teams, or from the suggested teams when final teams is empty) and the review note, and MUST offer Approve and Reject.
 - **FR-012**: In every other case the details MUST be read-only and MUST show who reviewed the circular and when, if set.
 
 **Decisions**
@@ -206,9 +206,9 @@ A user without edit rights on the library opens the page and can browse and open
 ## Assumptions
 
 - The library and all columns above already exist on the Dev site, created by the worker's setup. This feature needs no new list or column.
-- `ReviewStatus` and `ProcessedAt` are indexed (needed to filter and sort above 5,000 items). If not, the feature's provisioning script adds only these indexes (additive, idempotent) and changes nothing else. The human runs it.
-- The worker fills `FinalTeams` (normally from `SuggestedTeams`) when it sets Awaiting review. If `FinalTeams` is empty, the checkboxes start empty; the web part does not copy suggested teams.
-- Text search runs over the circulars already loaded for the selected tab (title and summary are long-text columns that cannot be filtered on the server above 5,000 items). A search across all items in a very large tab is out of scope for v1.
+- `ReviewStatus` and `ProcessedAt` are indexed by the worker's setup (needed to filter and sort above 5,000 items). The feature's check script only verifies the library, columns and both indexes and reports anything missing; it creates and changes nothing (owner decision DEC-03). The human runs it.
+- If `FinalTeams` is empty on an Awaiting review circular, the checkboxes start ticked from `SuggestedTeams` (known teams only). Nothing is written until the reviewer approves (owner decision DEC-02).
+- Text search runs over the circulars already loaded for the selected tab (title and summary are long-text columns that cannot be filtered on the server above 5,000 items). A search across all items in a very large tab is out of scope for v1 (owner decision DEC-01).
 - Counts per tab come from status-filtered queries; the All count is the total item count.
 - "Can edit items" is checked with the user's effective permissions on the library.
 - Reviewers have Contribute on the library; other users have Read.

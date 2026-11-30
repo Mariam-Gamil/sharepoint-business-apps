@@ -6,7 +6,7 @@
 
 ## Summary
 
-A new SPFx web part, **CBE Circular Review**, lists CBE circulars from an existing document library by review status, opens one in a Fluent UI v8 Panel with its AI analysis, and lets a reviewer with edit rights approve (with final teams) or reject (with a note). Decisions write only `ReviewStatus`, `FinalTeams` (approve only), `ReviewNote`, `ReviewedById` and `ReviewedAt`, using the item's ETag so a second reviewer can't overwrite the first. Business rules live in pure functions in `src/logic/cbeReview.ts`. All SharePoint access goes through a new `ReviewService` in `src/services/` behind an `IReviewService` interface. The library is not created or changed. A provisioning script only checks the columns and adds two indexes if they are missing.
+A new SPFx web part, **CBE Circular Review**, lists CBE circulars from an existing document library by review status, opens one in a Fluent UI v8 Panel with its AI analysis, and lets a reviewer with edit rights approve (with final teams) or reject (with a note). Decisions write only `ReviewStatus`, `FinalTeams` (approve only), `ReviewNote`, `ReviewedById` and `ReviewedAt`, using the item's ETag so a second reviewer can't overwrite the first. Business rules live in pure functions in `src/logic/cbeReview.ts`. All SharePoint access goes through a new `ReviewService` in `src/services/` behind an `IReviewService` interface. The library is not created or changed. A read-only script checks the library, columns and indexes.
 
 ## Technical Context
 
@@ -26,7 +26,7 @@ A new SPFx web part, **CBE Circular Review**, lists CBE circulars from an existi
 
 **Constraints**: Library may exceed 5,000 items. Only indexed columns in `$filter`/`$orderby`. No elevated access, no Graph, no external calls. No `dangerouslySetInnerHTML`. Runs as the signed-in user.
 
-**Scale/Scope**: One web part, 4 presentational components plus a container, 1 service, 1 logic module, 1 provisioning script (check plus indexes only). Expected library size: thousands of items over years, about 50 Awaiting review at a time.
+**Scale/Scope**: One web part, 4 presentational components plus a container, 1 service, 1 logic module, 1 read-only check script. Expected library size: thousands of items over years, about 50 Awaiting review at a time.
 
 ## Constitution Check
 
@@ -43,7 +43,7 @@ A new SPFx web part, **CBE Circular Review**, lists CBE circulars from an existi
 | Business rules in pure functions in `src/logic/` | PASS | `src/logic/cbeReview.ts`, see [contracts/logic.md](contracts/logic.md). |
 | Errors: service catches, logs without personal data, throws typed error; UI shows error | PASS | Reuses `toServiceError`; adds `Conflict` kind (R5). |
 | Missing list: "List <title> not found. Run the provisioning script." | PASS | Existing `ListNotFound` path. |
-| No runtime schema creation; provisioning script for any index/permission | PASS | `provisioning/cbe-circular-review/provision.ps1` checks the columns and adds two indexes only (R8). |
+| No runtime schema creation; provisioning script for any index/permission | PASS | `provisioning/cbe-circular-review/provision.ps1` only checks the library, columns and indexes; creates nothing (R8, DEC-03). |
 | Tests: service, logic (every allowed/blocked case), components (data/empty/error), ≥80% coverage | PASS | Planned in [quickstart.md](quickstart.md) and tasks. |
 | Cycle spec in `docs/business-cycles/<cycle>.md` with internal names | PASS (planned) | Add `docs/business-cycles/cbe-circular-review.md` in the same PR, copied from the spec column contract. |
 | Version bump (minor) in `package-solution.json` and `package.json` | PASS (planned) | Next minor over `main` at PR time. People Share (#7) also bumps to 1.2.0.0, so whichever merges second takes 1.3.0.0. |
@@ -78,7 +78,7 @@ docs/business-cycles/
 └── cbe-circular-review.md                  # new: cycle spec with internal names
 
 provisioning/cbe-circular-review/
-├── provision.ps1                           # new: verify columns, add indexes if missing
+├── provision.ps1                           # new: read-only check of library, columns, indexes
 └── README.md
 
 spfx/
@@ -117,8 +117,6 @@ spfx/
 
 No gate violations. Nothing to justify.
 
-## Open points carried from the spec (confirm in `/speckit-clarify` or at PR review)
+## Owner decisions (2026-11-30)
 
-1. Search covers loaded pages only (spec Assumptions).
-2. Empty `FinalTeams` is not pre-filled from `SuggestedTeams`.
-3. The provisioning script adds indexes on `ReviewStatus` and `ProcessedAt` when missing. That changes the worker-owned library, though only by adding indexes.
+See DEC-01 to DEC-03 in `docs/business-cycles/cbe-circular-review.md`: search over loaded items only; empty FinalTeams pre-filled from SuggestedTeams; the worker owns the indexes and our script only checks.

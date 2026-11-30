@@ -5,7 +5,7 @@
 - Node 22 LTS (`node --version` starts with v22), run from `spfx/`.
 - Dev site with the worker's "CBE Regulations" library and at least: 3 items in Awaiting review (one with an Arabic `RegTitle`, one with empty `EffectiveDate`, one with HTML-looking text such as `<b>x</b>` in `SummaryEn`), 1 Approved, 1 Rejected.
 - Two accounts: a reviewer (Contribute on the library) and a viewer (Read).
-- The human has run `provisioning/cbe-circular-review/provision.ps1 -SiteUrl <dev> -ClientId <id>` and it reported the indexes on `ReviewStatus` and `ProcessedAt`, with no missing columns.
+- The human has run `provisioning/cbe-circular-review/provision.ps1 -SiteUrl <dev> -ClientId <id>` and it reported the library, all columns and both indexes as OK.
 
 ## Automated checks
 
