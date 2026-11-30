@@ -18,7 +18,14 @@
  * Every builder call (getByTitle, select, filter, top, ...) returns the same chainable
  * object and records its arguments. Calling the chain itself, as PnPjs v4 does with
  * `await sp.web.lists.getByTitle(x).items.select(...)()`, resolves to the test data
- * (or rejects with the given error).
+ * (or rejects with the given error). Use `chain.mockResolvedValueOnce(...)` when one
+ * test makes several calls that need different results.
+ *
+ * Non-builder methods:
+ *   - `update` and `currentUserHasPermissions` are jest.fn()s resolving to undefined / true.
+ *   - Paged reads: `mockPages(chain, [[...page1], [...page2]])` makes the chain async-iterable
+ *     like a PnPjs items collection. A page entry that is an Error rejects that `next()`.
+ *   - `getWeb(siteUrl?)` returns the same chain (as `getSP().web`) and records the URL.
  */
 
 const BUILDER_METHODS = [
@@ -33,14 +40,19 @@ const BUILDER_METHODS = [
   'using'
 ] as const;
 
-const PROPERTIES = ['web', 'lists', 'items', 'fields', 'views'] as const;
+const PROPERTIES = ['web', 'lists', 'items', 'fields', 'views', 'currentUser'] as const;
 
 type BuilderMethod = typeof BUILDER_METHODS[number];
 type ChainProperty = typeof PROPERTIES[number];
 
 export type PnPChainMock = jest.Mock<Promise<unknown>, []> &
   { [K in BuilderMethod]: jest.Mock } &
-  { [K in ChainProperty]: PnPChainMock };
+  { [K in ChainProperty]: PnPChainMock } & {
+    update: jest.Mock;
+    currentUserHasPermissions: jest.Mock;
+  };
+
+const ASYNC_ITERATOR: symbol = (Symbol as unknown as { asyncIterator: symbol }).asyncIterator;
 
 export const createPnPChain = (result: unknown, error?: unknown): PnPChainMock => {
   const chain = jest.fn(() =>
@@ -53,11 +65,40 @@ export const createPnPChain = (result: unknown, error?: unknown): PnPChainMock =
   PROPERTIES.forEach((name) => {
     Object.defineProperty(chain, name, { get: () => chain });
   });
+  chain.update = jest.fn(() => Promise.resolve(undefined));
+  chain.currentUserHasPermissions = jest.fn(() => Promise.resolve(true));
 
   return chain;
 };
 
+/**
+ * Makes the chain async-iterable. Each call to the iterator factory starts again at page 1.
+ * Returns the factory mock so tests can count how many paged reads started.
+ */
+export const mockPages = (chain: PnPChainMock, pages: Array<unknown[] | Error>): jest.Mock => {
+  const factory = jest.fn(() => {
+    let index = 0;
+    return {
+      next: jest.fn(() => {
+        if (index >= pages.length) {
+          return Promise.resolve({ done: true, value: undefined });
+        }
+        const page = pages[index++];
+        return page instanceof Error ? Promise.reject(page) : Promise.resolve({ done: false, value: page });
+      })
+    };
+  });
+  (chain as unknown as Record<symbol, jest.Mock>)[ASYNC_ITERATOR] = factory;
+  return factory;
+};
+
 export const getSP = jest.fn();
+
+export const getWeb = jest.fn(() => {
+  return (getSP() as PnPChainMock).web;
+});
+
+export const EDIT_LIST_ITEMS = 3;
 
 /** Makes getSP() return a chain that resolves to `result`. Returns the chain for assertions. */
 export const mockSPResult = (result: unknown): PnPChainMock => {

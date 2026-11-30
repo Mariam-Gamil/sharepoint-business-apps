@@ -5,7 +5,10 @@ module.exports = {
   roots: ['<rootDir>/src'],
   testMatch: ['<rootDir>/src/**/*.test.ts', '<rootDir>/src/**/*.test.tsx'],
   moduleNameMapper: {
-    '\.(css|scss)$': 'identity-obj-proxy'
+    // SPFx loc modules are AMD files resolved by the bundler; tests load the real English strings through a shim.
+    '^CbeCircularReviewWebPartStrings$': '<rootDir>/src/webparts/cbeCircularReview/loc/__mocks__/strings.ts',
+    // '\\.' so the dot is literal: '\.' in a JS string is just '.', which also matched Fluent UI's internal "./css" module.
+    '\\.(css|scss)$': 'identity-obj-proxy'
   },
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   collectCoverageFrom: [
