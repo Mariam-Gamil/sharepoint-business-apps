@@ -1,0 +1,160 @@
+@import '~@fluentui/react/dist/sass/References.scss';
+
+// Colors come from the site theme at runtime (useTheme in the components), so section backgrounds
+// and dark themes apply. This file only holds layout.
+
+.cbeCircularReview {
+  font-size: 14px;
+}
+
+.heading {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+// Tabs scroll sideways on narrow screens instead of overflowing the page.
+.tabs {
+  overflow-x: auto;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.search {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px;
+    text-align: start;
+    vertical-align: top;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+  }
+
+  th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    cursor: pointer;
+  }
+}
+
+.titleButton {
+  text-align: start;
+  font-weight: 600;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill,
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  border-width: 1px;
+  border-style: solid;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.badge {
+  border-left-width: 4px;
+}
+
+.pager {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.message {
+  margin: 16px 0;
+}
+
+.section {
+  margin: 0 0 16px;
+}
+
+.label {
+  display: block;
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.value {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.actions {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 16px;
+}
+
+.fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin: 0 0 8px;
+    padding: 0;
+    font-weight: 600;
+  }
+}
+
+.checkboxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.footer {
+  display: flex;
+  gap: 8px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

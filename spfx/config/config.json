@@ -17,11 +17,20 @@
           "manifest": "./src/webparts/announcements/AnnouncementsWebPart.manifest.json"
         }
       ]
+    },
+    "cbe-circular-review-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/cbeCircularReview/CbeCircularReviewWebPart.js",
+          "manifest": "./src/webparts/cbeCircularReview/CbeCircularReviewWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
   "localizedResources": {
     "HelloCycleWebPartStrings": "lib/webparts/helloCycle/loc/{locale}.js",
-    "AnnouncementsWebPartStrings": "lib/webparts/announcements/loc/{locale}.js"
+    "AnnouncementsWebPartStrings": "lib/webparts/announcements/loc/{locale}.js",
+    "CbeCircularReviewWebPartStrings": "lib/webparts/cbeCircularReview/loc/{locale}.js"
   }
 }
