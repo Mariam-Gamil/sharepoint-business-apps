@@ -17,11 +17,20 @@
           "manifest": "./src/webparts/announcements/AnnouncementsWebPart.manifest.json"
         }
       ]
+    },
+    "people-share-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/peopleShare/PeopleShareWebPart.js",
+          "manifest": "./src/webparts/peopleShare/PeopleShareWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
   "localizedResources": {
     "HelloCycleWebPartStrings": "lib/webparts/helloCycle/loc/{locale}.js",
-    "AnnouncementsWebPartStrings": "lib/webparts/announcements/loc/{locale}.js"
+    "AnnouncementsWebPartStrings": "lib/webparts/announcements/loc/{locale}.js",
+    "PeopleShareWebPartStrings": "lib/webparts/peopleShare/loc/{locale}.js"
   }
 }
