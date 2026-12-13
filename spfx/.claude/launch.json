@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "spfx-serve",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--max-old-space-size=8192", "node_modules/gulp/bin/gulp.js", "serve", "--nobrowser"],
+      "port": 4321,
+      "url": "https://bluecloudcorp.sharepoint.com/sites/SPOnlinePortal/_layouts/15/workbench.aspx"
+    }
+  ]
+}

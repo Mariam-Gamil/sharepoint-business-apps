@@ -10,6 +10,7 @@ jest.mock('@pnp/sp/items', () => ({}));
 jest.mock('@pnp/sp/site-users/web', () => ({}));
 jest.mock('@pnp/sp/security', () => ({ PermissionKind: { EditListItems: 3 } }));
 jest.mock('@pnp/sp/security/list', () => ({}));
+jest.mock('@pnp/sp/regional-settings', () => ({}));
 
 import type { WebPartContext } from '@microsoft/sp-webpart-base';
 
