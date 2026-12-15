@@ -12,7 +12,7 @@ Spec: [`docs/business-cycles/points-ledger.md`](../../docs/business-cycles/point
 | Column | `Title` | Built-in single line of text, required | | Not touched by the script |
 | Column | `Player` | Person, users only, required | yes | Totals filter on it |
 | Column | `Source` | Choice, required: Mini Games, Daily Check-in | | Missing values are added; existing values are never removed |
-| Column | `Activity` | Single line of text (255), required | | |
+| Column | `Activity` | Single line of text (255), required | yes | Tower Stack high-score query |
 | Column | `Points` | Number, min 0, 0 decimals, required | | |
 | Column | `ActivityDate` | Date only, required | | |
 | Column | `ActivityKey` | Single line of text (255), required | yes, **unique values enforced** | The once-a-day guard |
@@ -39,7 +39,7 @@ Run order: Dev, then Test, then Prod. On each site, run this script first, then 
 - [ ] The run ends with `Done.`, no errors, and `Manual fixes needed: 0`.
 - [ ] A second run prints only `skipped` lines (`Created: 0`).
 - [ ] Every column in the table exists with the right internal name and type (List settings > column > `Field=` in the URL).
-- [ ] `Player` and `ActivityKey` appear under List settings > Indexed columns, and `ActivityKey` shows "Enforce unique values: Yes".
+- [ ] `Player`, `Activity` and `ActivityKey` appear under List settings > Indexed columns, and `ActivityKey` shows "Enforce unique values: Yes".
 - [ ] List settings > Advanced settings: "Read all items" and "Create items and edit items that were created by the user".
 - [ ] List settings > Permissions for this list: Owners have Full Control; Members and Visitors have Points Contributor only.
 - [ ] As a member (not an owner): adding a row works; editing or deleting any row is refused.

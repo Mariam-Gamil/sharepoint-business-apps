@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { AcronymMatch, MISMATCH_DELAY_MS } from './AcronymMatch';
 import { buildDeck, ICard, parsePairs } from '../../../logic/acronymMatch';
 import { seq } from './__tests__/helpers';
@@ -48,7 +48,8 @@ describe('AcronymMatch', () => {
 
     expect(screen.getAllByRole('button', { name: /face down/ })).toHaveLength(4);
     expect(card(1)).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText('Moves: 0 · Pairs found: 0 of 2')).toBeInTheDocument();
+    expect(screen.getByLabelText('Moves: 0')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pairs found: 0 of 2')).toBeInTheDocument();
   });
 
   it('shows the text of a flipped card', () => {
@@ -70,7 +71,8 @@ describe('AcronymMatch', () => {
     expect(card(a)).toHaveAccessibleName(/, matched$/);
     expect(card(b)).toHaveAccessibleName(/, matched$/);
     expect(screen.getByText('Match!')).toBeInTheDocument();
-    expect(screen.getByText('Moves: 1 · Pairs found: 1 of 2')).toBeInTheDocument();
+    expect(screen.getByLabelText('Moves: 1')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pairs found: 1 of 2')).toBeInTheDocument();
   });
 
   it('turns a mismatch back after the delay and ignores flips meanwhile', () => {
@@ -113,12 +115,28 @@ describe('AcronymMatch', () => {
       fireEvent.click(card(b));
     });
 
-    expect(screen.getByText('All pairs found in 2 moves.')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'You won!' });
+    expect(within(dialog).getByText('All pairs found in 2 moves.')).toBeInTheDocument();
     expect(onFinished).toHaveBeenCalledTimes(1);
     expect(onFinished).toHaveBeenCalledWith({ game: 'AcronymMatch', rawScore: 2, durationMs: 2000, details: { pairs: 2 } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Play again' }));
     expect(onPlayAgain).toHaveBeenCalledTimes(1);
     expect(screen.getAllByRole('button', { name: /face down/ })).toHaveLength(4);
+  });
+
+  it('closes the result popup without restarting and exposes Play again in the side panel', () => {
+    const { onPlayAgain } = setup();
+    pairPositions().forEach(([a, b]) => {
+      fireEvent.click(card(a));
+      fireEvent.click(card(b));
+    });
+
+    const dialog = screen.getByRole('dialog', { name: 'You won!' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close results' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onPlayAgain).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Play again' })).toHaveFocus();
   });
 });

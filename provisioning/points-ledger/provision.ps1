@@ -297,14 +297,16 @@ Ensure-FieldFromXml -List $ListTitle -InternalName 'ActivityKey' -Type 'Text' `
 $detailsXml = (New-FieldXml -Type 'Note' -InternalName 'Details' -Extra @{ RichText = 'FALSE'; NumLines = '6' }) -replace 'Required="TRUE"', 'Required="FALSE"'
 Ensure-FieldFromXml -List $ListTitle -InternalName 'Details' -Type 'Note' -FieldXml $detailsXml
 
-# Totals filter on Player; the once-a-day check filters on ActivityKey (5000-item list view threshold).
+# Totals filter on Player; the once-a-day check filters on ActivityKey; Tower Stack high scores filter on Activity.
 Ensure-Index       -List $ListTitle -InternalName 'Player'
+Ensure-Index       -List $ListTitle -InternalName 'Activity'
 Ensure-UniqueIndex -List $ListTitle -InternalName 'ActivityKey'
 
 # List settings: no attachments; item-level create and edit limited to the user's own rows.
 # Read access stays "all items": SharePoint does not allow "read own items only" on a list with a
 # unique-values column, and the unique ActivityKey is the once-a-day guard (FR-011). The web part shows
-# only the current user's points (FR-007). Decision 2026-12-10, see docs/business-cycles/points-ledger.md.
+# only the current user's totals; Tower Stack's high-score display uses the existing all-items read access.
+# Decision 2026-12-10, see docs/business-cycles/points-ledger.md.
 $list = Get-PnPList -Identity $ListTitle -Includes ReadSecurity, WriteSecurity, EnableAttachments, HasUniqueRoleAssignments
 if ($list.EnableAttachments) {
     Set-PnPList -Identity $ListTitle -EnableAttachments $false | Out-Null
@@ -323,7 +325,7 @@ if ($list.WriteSecurity -ne 2) {
 
 # Permission level: view and add, no edit or delete. UseRemoteAPIs is needed for the web part's REST calls.
 $ContributorRole = 'Points Contributor'
-Ensure-RoleDefinition -Name $ContributorRole -Description 'Add items and view own items in the Points Ledger. No edit or delete.' `
+Ensure-RoleDefinition -Name $ContributorRole -Description 'Add items and view Points Ledger rows. No edit or delete.' `
     -Include ViewListItems, AddListItems, OpenItems, ViewVersions, ViewPages, Open, UseRemoteAPIs, BrowseUserInfo
 
 $script:FullControlName = (Get-PnPRoleDefinition | Where-Object { $_.RoleTypeKind -eq 'Administrator' } | Select-Object -First 1).Name

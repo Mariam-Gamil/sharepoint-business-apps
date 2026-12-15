@@ -3,7 +3,7 @@ jest.mock('./sp');
 import { Logger } from '@pnp/logging';
 import { PointsLedgerService } from './PointsLedgerService';
 import { ServiceError } from './ServiceError';
-import type { IPlayToRecord } from '../models/IPointsLedger';
+import type { IPlayToRecord, ITowerStackScoreRow } from '../models/IPointsLedger';
 
 // Take the helpers from the mocked module itself, so they control the same getSP the service uses.
 const { mockSPResult, mockSPError, mockPages } = jest.requireMock<typeof import('./__mocks__/sp')>('./sp');
@@ -110,6 +110,71 @@ describe('PointsLedgerService.getSummary', () => {
     mockPages(chain, [[]]);
 
     expect(await service.getSummary(TODAY)).toEqual({ total: 0, today: 0, awardedToday: false });
+  });
+});
+
+describe('PointsLedgerService.getTowerStackLeaderboard', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  const scoreRow = (rawScore: number, title: string): ITowerStackScoreRow => ({
+    Activity: 'Tower Stack',
+    Title: title,
+    Details: JSON.stringify({ game: 'TowerStack', rawScore })
+  });
+
+  it('reads Tower Stack score details only and returns the highest recorded player', async () => {
+    const chain = mockSPResult(undefined);
+    mockPages(chain, [[scoreRow(4, 'Pat'), scoreRow(12, 'Alex'), scoreRow(9, 'Sam')]]);
+
+    const leader = await new PointsLedgerService(LIST, USER).getTowerStackLeaderboard();
+
+    expect(chain.getByTitle).toHaveBeenCalledWith(LIST);
+    expect(chain.select).toHaveBeenCalledWith('Title', 'Activity', 'Details');
+    expect(chain.filter).toHaveBeenCalledWith("Activity eq 'Tower Stack'");
+    expect(chain.orderBy).toHaveBeenCalledWith('ID', true);
+    expect(chain.top).toHaveBeenCalledWith(5000);
+    expect(leader).toEqual({ score: 12, playerName: 'Alex' });
+  });
+
+  it('pages through a full result set and keeps the earliest row for tied scores', async () => {
+    const chain = mockSPResult(undefined);
+    const fullPage = Array.from({ length: 5000 }, () => scoreRow(10, 'First'));
+    mockPages(chain, [fullPage, [scoreRow(20, 'Highest'), scoreRow(20, 'Later tie')]]);
+
+    expect(await new PointsLedgerService(LIST, USER).getTowerStackLeaderboard()).toEqual({
+      score: 20,
+      playerName: 'Highest'
+    });
+  });
+
+  it('returns undefined when there are no Tower Stack scores', async () => {
+    const chain = mockSPResult(undefined);
+    mockPages(chain, [[]]);
+
+    expect(await new PointsLedgerService(LIST, USER).getTowerStackLeaderboard()).toBeUndefined();
+  });
+
+  it('surfaces list and permission errors', async () => {
+    const missing = mockSPResult(undefined);
+    mockPages(missing, [httpError(404)]);
+    await expect(new PointsLedgerService(LIST, USER).getTowerStackLeaderboard()).rejects.toMatchObject({
+      kind: 'ListNotFound'
+    });
+
+    const denied = mockSPResult(undefined);
+    mockPages(denied, [httpError(403)]);
+    await expect(new PointsLedgerService(LIST, USER).getTowerStackLeaderboard()).rejects.toMatchObject({
+      kind: 'AccessDenied'
+    });
+  });
+
+  it('surfaces malformed score data rather than reporting an empty leaderboard', async () => {
+    const chain = mockSPResult(undefined);
+    mockPages(chain, [[{ Activity: 'Tower Stack', Title: 'Pat', Details: '{' }]]);
+
+    await expect(new PointsLedgerService(LIST, USER).getTowerStackLeaderboard()).rejects.toMatchObject({
+      kind: 'Unknown'
+    });
   });
 });
 

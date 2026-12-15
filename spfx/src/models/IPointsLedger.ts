@@ -56,6 +56,18 @@ export interface ILedgerRow {
   ActivityKey?: string;
 }
 
+/** Fields needed to display the highest Tower Stack result without exposing the full ledger row. */
+export interface ITowerStackScoreRow {
+  Title?: string;
+  Activity?: string;
+  Details?: string;
+}
+
+export interface ITowerStackLeaderboard {
+  score: number;
+  playerName?: string;
+}
+
 /** The current user, from pageContext.user (never hardcoded). */
 export interface ILedgerUser {
   email: string;
@@ -65,5 +77,6 @@ export interface ILedgerUser {
 
 export interface IPointsLedgerService {
   getSummary(localDate: string): Promise<IPointsSummary>;
+  getTowerStackLeaderboard(): Promise<ITowerStackLeaderboard | undefined>;
   recordPlay(play: IPlayToRecord, knownAwarded: boolean): Promise<RecordOutcome>;
 }

@@ -2,13 +2,15 @@ import { Logger, LogLevel } from '@pnp/logging';
 import type { IList } from '@pnp/sp/lists';
 import { getSP } from './sp';
 import { toServiceError } from './ServiceError';
-import { MAX_PAGE, readAllPages } from './paging';
+import { MAX_PAGE, pagesOf, readAllPages } from './paging';
 import {
   buildAwardKey,
   buildPracticeKey,
   buildRow,
+  GAME_ACTIVITY,
   isDuplicateKeyError,
   odataEscape,
+  selectTowerStackLeader,
   summarize,
   userKey
 } from '../logic/pointsLedger';
@@ -18,6 +20,8 @@ import type {
   IPlayToRecord,
   IPointsLedgerService,
   IPointsSummary,
+  ITowerStackLeaderboard,
+  ITowerStackScoreRow,
   PracticeReason,
   RecordOutcome
 } from '../models/IPointsLedger';
@@ -69,6 +73,31 @@ export class PointsLedgerService implements IPointsLedgerService {
       return summarize(rows, this._userKey(), localDate);
     } catch (error) {
       throw toServiceError(error, SERVICE, 'getSummary', this._listTitle);
+    }
+  }
+
+  public async getTowerStackLeaderboard(): Promise<ITowerStackLeaderboard | undefined> {
+    try {
+      const query = this._list()
+        .items.select('Title', 'Activity', 'Details')
+        .filter(`Activity eq '${GAME_ACTIVITY.TowerStack}'`)
+        .orderBy('ID', true)
+        .top(MAX_PAGE);
+      const pages = pagesOf<ITowerStackScoreRow>(query);
+      let leader: ITowerStackLeaderboard | undefined;
+      for (;;) {
+        const page = await pages.next();
+        if (page.done) {
+          return leader;
+        }
+        const rows = page.value ?? [];
+        leader = selectTowerStackLeader(rows, leader);
+        if (rows.length < MAX_PAGE) {
+          return leader;
+        }
+      }
+    } catch (error) {
+      throw toServiceError(error, SERVICE, 'getTowerStackLeaderboard', this._listTitle);
     }
   }
 

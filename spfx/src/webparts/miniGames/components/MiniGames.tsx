@@ -13,6 +13,9 @@ import type { TowerSceneLoader } from './towerStack/types';
 import { AcronymMatch } from './AcronymMatch';
 import { format } from './format';
 import { CoinIcon, GameIcon, themeVars } from './ui';
+import AppearancePicker from './AppearancePicker';
+import { appearanceStyle, loadGameAppearance, saveGameAppearance } from './themeCatalog';
+import type { IGameAppearance } from './themeCatalog';
 import styles from './MiniGames.module.scss';
 
 export type { IGameSettings };
@@ -53,10 +56,17 @@ const savedText = (outcome: RecordOutcome): string => {
  * row when a game ends. The game is always playable, even when the points cannot be loaded or saved (FR-014).
  */
 /** The section root: sets the theme-based design tokens (inside the ThemeProvider, so the site theme applies). */
-const Themed: React.FC<{ game: GameId; children: React.ReactNode }> = ({ game, children }) => {
+const Themed: React.FC<{ game: GameId; appearance: IGameAppearance; children: React.ReactNode }> = ({
+  game,
+  appearance,
+  children
+}) => {
   const theme = useTheme();
   return (
-    <section className={styles.miniGames} style={themeVars(theme, game)}>
+    <section
+      className={`${styles.miniGames} ${game === 'TowerStack' ? styles.towerStackPage : styles.textGamePage} ${game === 'AcronymMatch' ? styles.acronymMatchPage : game === 'WordScramble' ? styles.wordScramblePage : ''}`}
+      style={{ ...themeVars(theme, game), ...appearanceStyle(appearance) }}
+    >
       {children}
     </section>
   );
@@ -76,8 +86,21 @@ const MiniGames: React.FC<IMiniGamesProps> = ({
 }) => {
   const [summary, setSummary] = React.useState<SummaryState>({ kind: 'loading' });
   const [save, setSave] = React.useState<SaveState>({ kind: 'idle' });
+  const [resultPopupOpen, setResultPopupOpen] = React.useState(false);
+  const [appearanceState, setAppearanceState] = React.useState(loadGameAppearance);
+  const [customizerOpen, setCustomizerOpen] = React.useState(false);
+  const appearanceToggleRef = React.useRef<HTMLButtonElement>(null);
   const mounted = React.useRef(true);
   const nowMs = React.useCallback(() => now().getTime(), [now]);
+
+  const onAppearanceChange = (appearance: IGameAppearance): void => {
+    setAppearanceState({ appearance, unavailable: !saveGameAppearance(appearance) });
+  };
+
+  const closeCustomizer = (): void => {
+    setCustomizerOpen(false);
+    appearanceToggleRef.current?.focus();
+  };
 
   React.useEffect(() => {
     mounted.current = true;
@@ -99,6 +122,8 @@ const MiniGames: React.FC<IMiniGamesProps> = ({
         }
       }
     ), [service]);
+
+  const loadTowerLeaderboard = React.useCallback(() => service.getTowerStackLeaderboard(), [service]);
 
   React.useEffect(() => {
     setSummary({ kind: 'loading' });
@@ -128,7 +153,45 @@ const MiniGames: React.FC<IMiniGamesProps> = ({
 
   const onPlayAgain = (): void => setSave({ kind: 'idle' });
 
-  const gameProps = { now: nowMs, onFinished, onPlayAgain };
+  const resultNotice =
+    save.kind === 'saving'
+      ? strings.Saving
+      : save.kind === 'saved'
+        ? savedText(save.outcome)
+        : save.kind === 'error'
+          ? save.message
+          : undefined;
+  const gameProps = { now: nowMs, onFinished, onPlayAgain, resultNotice, onResultPopupOpenChange: setResultPopupOpen };
+  const pointsSummary =
+    summary.kind !== 'error' ? (
+      <PointsSummary loading={summary.kind === 'loading'} summary={summary.kind === 'ready' ? summary.summary : undefined} />
+    ) : undefined;
+  const gameName = game === 'TowerStack' ? strings.GameTowerStack : game === 'AcronymMatch' ? strings.GameAcronymMatch : strings.GameWordScramble;
+  const appearanceToggle = (
+    <button
+      ref={appearanceToggleRef}
+      type="button"
+      className={styles.customizerToggle}
+      aria-expanded={customizerOpen}
+      aria-controls="mini-games-appearance"
+      onClick={() => setCustomizerOpen(true)}
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <path d="M10 2.2a7.8 7.8 0 1 0 0 15.6h1.1a2.1 2.1 0 0 0 1.4-3.7 1.3 1.3 0 0 1 .8-2.3h1.1A3.4 3.4 0 0 0 17.8 8C16.9 4.6 13.7 2.2 10 2.2Z" />
+        <circle cx="6.3" cy="8" r="1" />
+        <circle cx="9.8" cy="5.6" r="1" />
+        <circle cx="13.4" cy="7.5" r="1" />
+      </svg>
+      {strings.AppearanceToggle}
+    </button>
+  );
+  const towerPracticeNotice =
+    game === 'TowerStack' && save.kind === 'saved' && save.outcome.outcome === 'practice' ? (
+      <div className={styles.towerPracticeCard} role="status">
+        {strings.AlreadyEarnedToday}
+      </div>
+    ) : undefined;
+  const towerPointsFooter = game === 'TowerStack' && save.kind === 'saved' ? styles.towerPointsFooter : '';
   let gameElement: React.ReactElement;
   switch (game) {
     case 'TowerStack':
@@ -140,34 +203,69 @@ const MiniGames: React.FC<IMiniGamesProps> = ({
           cancelFrame={cancelFrame}
           loadScene={loadTowerScene}
           webglAvailable={webglAvailable}
+          loadLeaderboard={loadTowerLeaderboard}
+          sidebarContent={towerPracticeNotice}
         />
       );
       break;
     case 'AcronymMatch':
-      gameElement = <AcronymMatch {...gameProps} rng={rng} pairs={settings.pairs} pairCount={settings.pairCount} />;
+      gameElement = (
+        <AcronymMatch
+          {...gameProps}
+          rng={rng}
+          pairs={settings.pairs}
+          pairCount={settings.pairCount}
+          customizerControl={appearanceToggle}
+          pointsSummary={pointsSummary}
+        />
+      );
       break;
     default:
-      gameElement = <WordScramble {...gameProps} rng={rng} words={settings.words} roundSize={settings.wordsPerRound} />;
+      gameElement = (
+        <WordScramble
+          {...gameProps}
+          rng={rng}
+          words={settings.words}
+          roundSize={settings.wordsPerRound}
+          customizerControl={appearanceToggle}
+          pointsSummary={pointsSummary}
+        />
+      );
   }
 
-  const gameName = game === 'TowerStack' ? strings.GameTowerStack : game === 'AcronymMatch' ? strings.GameAcronymMatch : strings.GameWordScramble;
-
   const content = (
-    <Themed game={game}>
-      <header className={styles.hero}>
-        <div className={styles.heroTitle}>
-          <span className={styles.gameBadge}>
-            <GameIcon game={game} size={44} />
-          </span>
-          <div>
-            <p className={styles.eyebrow}>{strings.MiniGamesTitle}</p>
-            <h2 className={styles.gameName}>{gameName}</h2>
+    <Themed game={game} appearance={appearanceState.appearance}>
+      {game === 'TowerStack' && (
+        <header className={styles.hero}>
+          <div className={styles.heroTitle}>
+            <span className={styles.gameBadge}>
+              <GameIcon game={game} size={44} />
+            </span>
+            <div>
+              <p className={styles.eyebrow}>{strings.MiniGamesTitle}</p>
+              <h2 className={styles.gameName}>{gameName}</h2>
+            </div>
           </div>
+          <div className={styles.heroTools}>
+            {pointsSummary}
+            {appearanceToggle}
+          </div>
+        </header>
+      )}
+      {customizerOpen && (
+        <div id="mini-games-appearance" className={styles.customizerArea}>
+          <AppearancePicker
+            appearance={appearanceState.appearance}
+            onChange={onAppearanceChange}
+            onClose={closeCustomizer}
+            warning={
+              appearanceState.unavailable ? (
+                <MessageBar messageBarType={MessageBarType.warning}>{strings.AppearanceSaveFailed}</MessageBar>
+              ) : undefined
+            }
+          />
         </div>
-        {summary.kind !== 'error' && (
-          <PointsSummary loading={summary.kind === 'loading'} summary={summary.kind === 'ready' ? summary.summary : undefined} />
-        )}
-      </header>
+      )}
       {summary.kind === 'error' && <MessageBar messageBarType={MessageBarType.warning}>{summary.message}</MessageBar>}
 
       {/* Remount the game when the editor picks another one or changes its settings. */}
@@ -175,25 +273,27 @@ const MiniGames: React.FC<IMiniGamesProps> = ({
         {gameElement}
       </div>
 
-      <div className={styles.saveArea} aria-live="polite">
-        {save.kind === 'saving' && (
-          <div className={styles.saving}>
-            <Spinner size={SpinnerSize.small} label={strings.Saving} labelPosition="right" />
-          </div>
-        )}
-        {save.kind === 'saved' && (
-          <div className={`${styles.toast} ${save.outcome.outcome === 'awarded' ? styles.toastAward : styles.toastPractice}`}>
-            {save.outcome.outcome === 'awarded' && <CoinIcon size={34} className={styles.coin} />}
-            <span>{savedText(save.outcome)}</span>
-            {save.outcome.outcome === 'awarded' && save.outcome.points > 0 && (
-              <span className={styles.toastPoints} aria-hidden="true">
-                {format(strings.PointsGained, save.outcome.points)}
-              </span>
-            )}
-          </div>
-        )}
-        {save.kind === 'error' && <MessageBar messageBarType={MessageBarType.warning}>{save.message}</MessageBar>}
-      </div>
+      {!resultPopupOpen && (
+        <div className={`${styles.saveArea} ${towerPointsFooter}`} aria-live="polite">
+          {save.kind === 'saving' && (
+            <div className={styles.saving}>
+              <Spinner size={SpinnerSize.small} label={strings.Saving} labelPosition="right" />
+            </div>
+          )}
+          {save.kind === 'saved' && (
+            <div className={`${styles.toast} ${save.outcome.outcome === 'awarded' ? styles.toastAward : styles.toastPractice}`}>
+              {save.outcome.outcome === 'awarded' && <CoinIcon size={34} className={styles.coin} />}
+              <span>{savedText(save.outcome)}</span>
+              {save.outcome.outcome === 'awarded' && save.outcome.points > 0 && (
+                <span className={styles.toastPoints} aria-hidden="true">
+                  {format(strings.PointsGained, save.outcome.points)}
+                </span>
+              )}
+            </div>
+          )}
+          {save.kind === 'error' && <MessageBar messageBarType={MessageBarType.warning}>{save.message}</MessageBar>}
+        </div>
+      )}
     </Themed>
   );
 

@@ -11,6 +11,8 @@ import type {
   ILedgerRow,
   IPlayToRecord,
   IPointsSummary,
+  ITowerStackLeaderboard,
+  ITowerStackScoreRow,
   PracticeReason
 } from '../models/IPointsLedger';
 
@@ -108,6 +110,49 @@ export const summarize = (
     }
   });
   return { total, today, awardedToday };
+};
+
+/** Selects the highest Tower Stack score, keeping the earliest ledger row for ties. */
+export const selectTowerStackLeader = (
+  rows: ITowerStackScoreRow[],
+  current?: ITowerStackLeaderboard
+): ITowerStackLeaderboard | undefined => {
+  let leader = current;
+  rows.forEach((row) => {
+    if (row.Activity !== GAME_ACTIVITY.TowerStack) {
+      return;
+    }
+    if (typeof row.Details !== 'string') {
+      throw new Error('A Tower Stack ledger row has no score details.');
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(row.Details);
+    } catch {
+      throw new Error('A Tower Stack ledger row has invalid score details.');
+    }
+    if (!parsed || typeof parsed !== 'object') {
+      throw new Error('A Tower Stack ledger row has invalid score details.');
+    }
+
+    const details = parsed as Record<string, unknown>;
+    if (details.game !== 'TowerStack' || typeof details.rawScore !== 'number' ||
+      !isFinite(details.rawScore) || details.rawScore % 1 !== 0 || details.rawScore < 0) {
+      throw new Error('A Tower Stack ledger row has an invalid score.');
+    }
+
+    const title = typeof row.Title === 'string' ? row.Title.trim() : '';
+    const playerName = title && title.toLowerCase() !== 'player' ? title : undefined;
+    if (
+      !leader ||
+      details.rawScore > leader.score ||
+      (details.rawScore === leader.score && !leader.playerName && playerName)
+    ) {
+      leader = { score: details.rawScore, playerName };
+    }
+  });
+  return leader;
 };
 
 const DUPLICATE = /SPDuplicateValuesFoundException|duplicate values/i;

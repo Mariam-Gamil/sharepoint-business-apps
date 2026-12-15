@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { createTheme } from '@fluentui/react';
-import { CoinIcon, CountUp, FlameIcon, GameIcon, primaryButtonStyles, ResultCard, themeVars, TrophyIcon } from './ui';
+import { CoinIcon, CountUp, FlameIcon, GameIcon, GameTimer, primaryButtonStyles, ResultCard, themeVars, TrophyIcon } from './ui';
 
 const vars = (style: React.CSSProperties): Record<string, string> => style as unknown as Record<string, string>;
 
@@ -10,7 +10,7 @@ describe('themeVars', () => {
     const theme = createTheme({ palette: { themePrimary: '#123456' } });
     const v = vars(themeVars(theme, 'AcronymMatch'));
     expect(v['--mg-primary']).toBe('#123456');
-    expect(v['--mg-game']).toBe('#7b61ff');
+    expect(v['--mg-game']).toBe('#3b82f6');
     expect(v['--mg-glass']).toContain('255,255,255,0.72');
   });
 
@@ -22,11 +22,12 @@ describe('themeVars', () => {
 });
 
 describe('primaryButtonStyles', () => {
-  it('uses the theme gradient and a pill shape', () => {
+  it('uses the BlueCloud yellow action color with navy text', () => {
     const theme = createTheme({ palette: { themePrimary: '#123456' } });
-    const root = primaryButtonStyles(theme).root as { background: string; borderRadius: number };
-    expect(root.background).toContain('#123456');
-    expect(root.borderRadius).toBe(999);
+    const root = primaryButtonStyles(theme).root as { background: string; color: string; borderRadius: number };
+    expect(root.background).toBe('#f5c518');
+    expect(root.color).toBe('#0f2a5c');
+    expect(root.borderRadius).toBe(12);
   });
 });
 
@@ -61,6 +62,24 @@ describe('CountUp', () => {
     setReducedMotion(true);
     const { container } = render(<CountUp value={3} />);
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+describe('GameTimer', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('updates the shared elapsed-time display while a game is active', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(1000));
+    const startedAt = Date.now();
+    render(<GameTimer startedAt={startedAt} running={true} />);
+
+    expect(screen.getByRole('timer', { name: 'Elapsed time: 00:00' })).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(64000);
+    });
+
+    expect(screen.getByRole('timer', { name: 'Elapsed time: 01:04' })).toBeInTheDocument();
   });
 });
 

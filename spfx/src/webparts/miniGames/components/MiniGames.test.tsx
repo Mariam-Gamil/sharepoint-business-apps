@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import MiniGames, { IGameSettings } from './MiniGames';
 import { ServiceError } from '../../../services/ServiceError';
 import type { IPointsLedgerService, IPointsSummary, RecordOutcome } from '../../../models/IPointsLedger';
 import { frames, seq, solveRound } from './__tests__/helpers';
 import { parsePairs } from '../../../logic/acronymMatch';
+import { APPEARANCE_STORAGE_KEY } from './themeCatalog';
 
 const WORDS = ['CAT', 'DOG', 'SUN', 'MAP'];
 const SETTINGS: IGameSettings = {
@@ -21,6 +22,7 @@ type FakeService = IPointsLedgerService & { getSummary: jest.Mock; recordPlay: j
 
 const fakeService = (summary: IPointsSummary = { total: 12, today: 0, awardedToday: false }): FakeService => ({
   getSummary: jest.fn().mockResolvedValue(summary),
+  getTowerStackLeaderboard: jest.fn().mockResolvedValue(undefined),
   recordPlay: jest.fn().mockResolvedValue({ outcome: 'awarded', points: 10 } as RecordOutcome)
 });
 
@@ -77,10 +79,12 @@ describe('MiniGames: summary', () => {
   });
 
   it('shows the selected game', async () => {
-    renderGames(fakeService(), 'TowerStack');
+    const service = fakeService();
+    renderGames(service, 'TowerStack');
 
     expect(screen.getByRole('application', { name: /Tower Stack/ })).toBeInTheDocument();
     await screen.findByText('You can earn points today');
+    expect(service.getTowerStackLeaderboard).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -157,6 +161,30 @@ describe('MiniGames: recording a game', () => {
     expect(service.recordPlay.mock.calls[0][1]).toBe(true);
   });
 
+  it('shows Tower Stack practice status in the sidebar and result popup, then restores the points footer when closed', async () => {
+    const service = fakeService({ total: 6, today: 6, awardedToday: true });
+    service.recordPlay.mockResolvedValue({ outcome: 'practice', reason: 'alreadyAwarded' });
+    renderGames(service, 'TowerStack');
+    fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Drop' }));
+    fireEvent.click(screen.getByRole('application', { name: /Tower Stack game area/ }));
+
+    expect(
+      await screen.findByText('You already earned points today, so this game is practice', {
+        selector: 'div[class*="towerPracticeCard"]'
+      })
+    ).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Game over' });
+    const pointsMessage = within(dialog).getByText("Practice game: no points. You already earned today's points.");
+    expect(pointsMessage).toBeInTheDocument();
+    expect(pointsMessage.closest('[class*="towerPointsFooter"]')).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close results' }));
+
+    const footerMessage = await screen.findByText("Practice game: no points. You already earned today's points.");
+    expect(footerMessage.closest('[class*="towerPointsFooter"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument();
+  });
+
   it('explains practice when another window earned today’s points first', async () => {
     const service = fakeService();
     service.recordPlay.mockResolvedValue({ outcome: 'practice', reason: 'raceLost' });
@@ -188,7 +216,10 @@ describe('MiniGames: failures (US3)', () => {
     renderGames(service);
 
     expect(await screen.findByText('List Points Ledger not found. Run the provisioning script.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Check' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Skip' })).toBeEnabled();
+    expect(Array.from(screen.getByRole('group', { name: /^Scrambled word:/ }).querySelectorAll<HTMLButtonElement>('[data-scramble-tile]'))
+      .some((tile) => !tile.disabled)).toBe(true);
   });
 
   it('shows the access-denied message', async () => {
@@ -235,7 +266,7 @@ describe('MiniGames: failures (US3)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Play again' }));
     expect(screen.queryByText(/Your points were not saved/)).toBeNull();
-    expect(screen.getByText('Word 1 of 3')).toBeInTheDocument();
+    expect(screen.getByLabelText('Word 1 of 3')).toBeInTheDocument();
   });
 
   it('still saves (and reports) a game when the summary failed', async () => {
@@ -249,5 +280,68 @@ describe('MiniGames: failures (US3)', () => {
 
     await waitFor(() => expect(service.recordPlay).toHaveBeenCalledWith(expect.anything(), false));
     expect(await screen.findByText(/Your points were not saved/)).toBeInTheDocument();
+  });
+});
+
+describe('MiniGames: appearance', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('previews themes and backgrounds and saves the selected appearance without changing the game', async () => {
+    renderGames(fakeService());
+    const toggle = screen.getByRole('button', { name: 'Customize look' });
+    fireEvent.click(toggle);
+
+    const drawer = screen.getByRole('dialog', { name: 'Game appearance settings' });
+    expect(within(drawer).getByRole('heading', { name: 'Customize look' })).toBeInTheDocument();
+    expect(within(drawer).getByText('Changes show on the game right away.')).toBeInTheDocument();
+    expect(screen.queryByText('Live preview')).toBeNull();
+    expect(toggle).toHaveTextContent('Customize look');
+    fireEvent.click(screen.getByRole('button', { name: 'Space' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nebula' }));
+
+    const section = document.querySelector('section');
+    expect(section?.style.getPropertyValue('--mg-primary')).toBe('#7668db');
+    expect(screen.getByRole('button', { name: 'Space' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Nebula' })).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe(
+      JSON.stringify({ themeId: 'space', backgroundId: 'nebula' })
+    );
+    expect(screen.getByRole('button', { name: 'Check' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(toggle).toHaveFocus();
+  });
+
+  it('closes the drawer with Escape, close and Done, and contains its key events', () => {
+    renderGames(fakeService());
+    const toggle = screen.getByRole('button', { name: 'Customize look' });
+    fireEvent.click(toggle);
+
+    const close = screen.getByRole('button', { name: 'Close appearance settings' });
+    expect(close).toHaveFocus();
+    const keydown = jest.fn();
+    document.addEventListener('keydown', keydown);
+    fireEvent.keyDown(close, { key: ' ' });
+    fireEvent.keyDown(close, { key: 'Enter' });
+    document.removeEventListener('keydown', keydown);
+    expect(keydown).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(close, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Game appearance settings' })).toBeNull();
+    expect(toggle).toHaveFocus();
+
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Close appearance settings' }));
+    expect(toggle).toHaveFocus();
+
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(toggle).toHaveFocus();
+  });
+
+  it('restores a saved appearance when the game loads', () => {
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ themeId: 'nature', backgroundId: 'coast' }));
+    renderGames(fakeService());
+
+    expect(document.querySelector('section')?.style.getPropertyValue('--mg-primary')).toBe('#43885d');
   });
 });

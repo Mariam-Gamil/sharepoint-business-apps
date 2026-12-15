@@ -6,7 +6,7 @@
 
 ## Summary
 
-A shared, append-only SharePoint list **Points Ledger** stores every points event. A PnP PowerShell provisioning script creates it, along with its columns, a unique index on `ActivityKey`, an index on `Player`, and a custom "add-only" permission level. A new SPFx web part, **Mini Games**, shows one of three games (Word Scramble, Tower Stack, Acronym Match), chosen in the property pane with settings for that game only. It shows the current user's total and today's points. When a game ends it writes exactly one ledger row. The first finished game of the day earns 0–10 points (scaled per game). Later games are 0-point practice rows. The once-a-day rule uses a pre-check on `ActivityKey`, and the list's unique-value constraint catches races between two tabs. Game rules, scoring and key building are pure functions in `src/logic/`. All list access goes through a new `PointsLedgerService`. Future sources (Daily Check-in next) reuse the same service and list.
+A shared, append-only SharePoint list **Points Ledger** stores every points event. A PnP PowerShell provisioning script creates it, along with its columns, indexes on `Player` and `Activity`, a unique index on `ActivityKey`, and a custom "add-only" permission level. A new SPFx web part, **Mini Games**, shows one of three games (Word Scramble, Tower Stack, Acronym Match), chosen in the property pane with settings for that game only. It shows the current user's total and today's points; Tower Stack also reads and displays the highest raw score and recorded player name. When a game ends it writes exactly one ledger row. The first finished game of the day earns 0–10 points (scaled per game). Later games are 0-point practice rows. The once-a-day rule uses a pre-check on `ActivityKey`, and the list's unique-value constraint catches races between two tabs. Game rules, scoring and key building are pure functions in `src/logic/`. All list access goes through a new `PointsLedgerService`. Future sources (Daily Check-in next) reuse the same service and list.
 
 ## Technical Context
 
@@ -24,7 +24,7 @@ A shared, append-only SharePoint list **Points Ledger** stores every points even
 
 **Performance Goals**: Totals show within 3 s for a user with up to 1,000 rows (SC-004). Tower Stack animates smoothly (three.js WebGL, requestAnimationFrame with delta time, pixel ratio ≤ 2); three.js is a lazy chunk loaded only by Tower Stack. A game-end save takes at most 3 requests: key check, timezone conversion and add.
 
-**Constraints**: The list can pass 5,000 items. Filter only on indexed columns (`Player`, `ActivityKey`) and page reads. No runtime schema creation. No elevated access, no Graph, no external calls (FR-042). Runs as the signed-in user. No hardcoded emails: the user comes from `pageContext`.
+**Constraints**: The list can pass 5,000 items. Filter only on indexed columns (`Player`, `Activity`, `ActivityKey`) and page reads. No runtime schema creation. No elevated access, no Graph, no external calls (FR-042). Runs as the signed-in user. No hardcoded emails: the user comes from `pageContext`.
 
 **Scale/Scope**: 1 web part, 3 games, 1 service, 4 logic modules, 1 provisioning script, 1 business-cycle doc. Expected volume: a few hundred users, about 1–5 rows per user per day.
 

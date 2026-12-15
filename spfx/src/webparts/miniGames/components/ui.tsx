@@ -5,19 +5,21 @@
  */
 import * as React from 'react';
 import { getId, IButtonStyles, IRawStyle, ITextFieldStyles, Theme } from '@fluentui/react';
+import * as strings from 'MiniGamesWebPartStrings';
 import type { GameId } from '../../../models/IPointsLedger';
+import { format } from './format';
 import styles from './MiniGames.module.scss';
 
-/** Warm yellow accent from the portal. Not in the SharePoint theme palette, so it is a fixed brand colour. */
-export const ACCENT = '#ffc83d';
-export const ACCENT_DEEP = '#f5a300';
-export const ACCENT_TEXT = '#3a2a00';
+/** BlueCloud yellow accent and navy text. */
+export const ACCENT = '#f5c518';
+export const ACCENT_DEEP = '#dba90c';
+export const ACCENT_TEXT = '#0f2a5c';
 
 /** Each game's own identity colour, used next to the site theme colours. */
 const GAME_ACCENT: Record<GameId, string> = {
-  WordScramble: '#1fa2ff',
-  TowerStack: ACCENT_DEEP,
-  AcronymMatch: '#7b61ff'
+  WordScramble: '#6ea8fe',
+  TowerStack: ACCENT,
+  AcronymMatch: '#3b82f6'
 };
 
 /** CSS custom properties from the SharePoint theme, so the styles follow the site theme (and dark themes). */
@@ -47,65 +49,99 @@ export const themeVars = (theme: Theme, game: GameId): React.CSSProperties => {
   } as React.CSSProperties;
 };
 
-/** Rounded gradient primary button with a soft lift on hover. */
-export const primaryButtonStyles = (theme: Theme): IButtonStyles => {
-  const p = theme.palette;
+/** Yellow BlueCloud action button with navy text. */
+export const primaryButtonStyles = (_theme: Theme): IButtonStyles => {
   const base: IRawStyle = {
-    height: 40,
+    height: 42,
     minWidth: 112,
     padding: '0 22px',
     border: 0,
-    borderRadius: 999,
+    borderRadius: 12,
     fontWeight: 700,
-    color: p.white,
-    background: `linear-gradient(135deg, ${p.themeSecondary} 0%, ${p.themePrimary} 55%, ${p.themeDarkAlt} 100%)`,
-    boxShadow: `0 6px 16px -6px ${p.themeDark}, inset 0 1px 0 rgba(255,255,255,0.35)`,
-    transition: 'transform 160ms ease, box-shadow 160ms ease, filter 160ms ease'
+    color: '#0f2a5c',
+    background: '#f5c518',
+    boxShadow: '0 6px 14px -6px rgba(11,31,69,0.5)',
+    transition: 'transform 160ms ease, box-shadow 160ms ease, background 160ms ease'
   };
   return {
     root: base,
-    rootHovered: { ...base, transform: 'translateY(-1px)', filter: 'brightness(1.06)', boxShadow: `0 10px 22px -8px ${p.themeDark}` },
-    rootPressed: { ...base, transform: 'translateY(1px)', boxShadow: `0 3px 8px -4px ${p.themeDark}` },
-    rootDisabled: { ...base, background: p.neutralLighter, color: p.neutralTertiary, boxShadow: 'none' },
+    rootHovered: { ...base, transform: 'translateY(-1px)', background: '#ffda45', boxShadow: '0 10px 22px -8px rgba(11,31,69,0.55)' },
+    rootPressed: { ...base, transform: 'translateY(1px)', background: '#dba90c', boxShadow: '0 3px 8px -4px rgba(11,31,69,0.45)' },
+    rootDisabled: { ...base, background: '#dbeafe', color: '#55739e', boxShadow: 'none' },
     label: { margin: 0 }
   };
 };
 
 /** Quiet pill button (Skip). */
-export const secondaryButtonStyles = (theme: Theme): IButtonStyles => {
-  const p = theme.palette;
+export const secondaryButtonStyles = (_theme: Theme): IButtonStyles => {
   const base: IRawStyle = {
     height: 40,
     minWidth: 96,
     padding: '0 20px',
-    borderRadius: 999,
+    borderRadius: 12,
     fontWeight: 600,
-    border: `1px solid ${p.themeLight}`,
-    color: p.themeDarkAlt,
-    background: p.themeLighterAlt,
+    border: '1px solid #6ea8fe',
+    color: '#0f2a5c',
+    background: '#fff',
     transition: 'transform 160ms ease, background 160ms ease'
   };
   return {
     root: base,
-    rootHovered: { ...base, background: p.themeLighter, color: p.themeDark, transform: 'translateY(-1px)' },
-    rootPressed: { ...base, background: p.themeLight, color: p.themeDarker }
+    rootHovered: { ...base, background: '#eaf2ff', transform: 'translateY(-1px)' },
+    rootPressed: { ...base, background: '#dbeafe' }
   };
 };
 
-export const answerFieldStyles = (theme: Theme): Partial<ITextFieldStyles> => ({
+export const answerFieldStyles = (_theme: Theme): Partial<ITextFieldStyles> => ({
   fieldGroup: {
     height: 44,
     borderRadius: 12,
-    borderColor: theme.palette.themeLight,
+    borderColor: '#6ea8fe',
+    background: '#fff',
     boxShadow: 'inset 0 1px 2px rgba(16,42,94,0.08)',
     selectors: { '::after': { borderRadius: 12 } }
   },
-  field: { fontSize: 16, fontWeight: 600, letterSpacing: '0.04em', padding: '0 14px' },
-  subComponentStyles: { label: { root: { fontWeight: 600 } } }
+  field: { color: '#0f2a5c', fontSize: 16, fontWeight: 600, letterSpacing: '0.04em', padding: '0 14px' },
+  subComponentStyles: { label: { root: { color: '#fff', fontWeight: 600 } } }
 });
 
 export const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Shared elapsed-time display; it is informational and never affects scoring or game rules. */
+export const GameTimer: React.FC<{ startedAt: number; running: boolean }> = ({ startedAt, running }) => {
+  const [seconds, setSeconds] = React.useState(0);
+
+  React.useEffect(() => {
+    if (startedAt <= 0) {
+      setSeconds(0);
+      return undefined;
+    }
+    const update = (): void => setSeconds(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    update();
+    if (!running) {
+      return undefined;
+    }
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [startedAt, running]);
+
+  const minuteValue = Math.floor(seconds / 60);
+  const secondValue = seconds % 60;
+  const minutes = minuteValue < 10 ? `0${minuteValue}` : String(minuteValue);
+  const remainder = secondValue < 10 ? `0${secondValue}` : String(secondValue);
+  const display = `${minutes}:${remainder}`;
+
+  return (
+    <span className={`${styles.chip} ${styles.timerChip}`} role="timer" aria-label={format(strings.ElapsedTime, display)}>
+      <svg className={styles.timerIcon} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <circle cx="10" cy="10" r="7.5" />
+        <path d="M10 5.5V10l3 1.8" />
+      </svg>
+      <span aria-hidden="true">{display}</span>
+    </span>
+  );
+};
 
 /** Counts up from 0 to the value (decorative; the real value is also given in text). */
 export const CountUp: React.FC<{ value: number; durationMs?: number; className?: string }> = ({ value, durationMs = 700, className }) => {

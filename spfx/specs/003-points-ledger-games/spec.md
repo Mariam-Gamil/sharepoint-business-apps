@@ -78,6 +78,21 @@ The intranet team later adds another web part that awards points (Daily Check-in
 
 ---
 
+### User Story 5 - Customize the game appearance (Priority: P2)
+
+An employee chooses a visual theme and one of its backgrounds from the game appearance settings. They can preview the result before continuing to play. Their choice is remembered in that browser, while game rules and scoring remain unchanged.
+
+**Independent Test**: Select a theme and background, confirm the preview and active game update, reload the page, and confirm the choice is restored. Complete a game and confirm its score is unchanged by the appearance choice.
+
+**Acceptance Scenarios**:
+
+1. **Given** a user opens appearance settings, **When** they browse the available themes, **Then** they can preview BlueCloud, Space, Neon, Nature, Sunset or Retro Arcade and choose from at least three backgrounds for each.
+2. **Given** a user selects a theme or background, **When** the choice is applied, **Then** the games' visual styling updates without changing the controls, rules or score calculation.
+3. **Given** a user has saved an appearance choice, **When** they revisit the page in the same browser, **Then** their selection is restored.
+4. **Given** browser storage is unavailable, **When** a user selects an appearance, **Then** it remains active for the visit and the user is told it could not be saved.
+
+---
+
 ### Edge Cases
 
 - **Two tabs or double-click**: Two attempts to claim the same once-a-day award are made at nearly the same time. Only one is accepted by the ledger; the other is saved as practice.
@@ -90,6 +105,7 @@ The intranet team later adds another web part that awards points (Daily Check-in
 - **Deleted or renamed user**: Rows stay in the ledger; totals are based on the Player column, not the display name in Title.
 - **List name differs between web parts**: Web parts pointed at different lists keep separate totals; this is the page editor's choice.
 - **Keyboard-only and touch-only users**: Every game, including Tower Stack's drop action and Acronym Match card flips, is fully playable.
+- **Appearance storage unavailable**: A selected appearance remains active for the current visit; the user is told it could not be saved.
 
 ## Requirements *(mandatory)*
 
@@ -98,12 +114,12 @@ The intranet team later adds another web part that awards points (Daily Check-in
 **Shared Points Ledger**
 
 - **FR-001**: The system MUST store all points in one shared ledger list. Each award or play adds a new row; web parts MUST never edit or delete rows.
-- **FR-002**: The ledger MUST have these columns: Title (player display name), Player (person), Source (choice), Activity (text), Points (number), ActivityDate (date only), ActivityKey (text, indexed, unique values enforced), Details (multi-line text holding JSON).
+- **FR-002**: The ledger MUST have these columns: Title (player display name), Player (person), Source (choice), Activity (text, indexed), Points (number), ActivityDate (date only), ActivityKey (text, indexed, unique values enforced), Details (multi-line text holding JSON).
 - **FR-003**: Each web part MUST have a "Points list name" setting, defaulting to "Points Ledger".
-- **FR-004**: The ledger list, its columns, the unique ActivityKey index and its permissions MUST be created by a provisioning script that a site administrator runs before the web parts are used. The web parts MUST NOT create or change the list. Running the script again MUST change nothing that already exists. When the list is missing, the web part MUST show "List <list name> not found. Run the provisioning script." and games stay playable without points.
+- **FR-004**: The ledger list, its columns, indexes on Player, Activity and the unique ActivityKey, and its permissions MUST be created by a provisioning script that a site administrator runs before the web parts are used. The web parts MUST NOT create or change the list. Running the script again MUST change nothing that already exists. When the list is missing, the web part MUST show "List <list name> not found. Run the provisioning script." and games stay playable without points.
 - **FR-005**: A user's total points MUST be the sum of Points over all ledger rows where Player is that user, across all Sources.
 - **FR-006**: A user's today's points MUST be the sum of Points over that user's rows whose ActivityDate is the user's local date.
-- **FR-007**: Each web part MUST show only the signed-in user's own total and today's points. No other user's data is shown.
+- **FR-007**: Each web part MUST show only the signed-in user's own total and today's points. The Tower Stack high-score display in FR-046 is the only exception and shows one recorded score/name pair from the shared ledger.
 - **FR-008**: Users MUST be able to add rows. They MUST NOT be able to edit or delete rows created by other users. (Site owners manage the list.)
 - **FR-009**: Source MUST start with the values "Mini Games" and "Daily Check-in" (reserved for the next web part). Adding a value for a future web part MUST be an additive update of the provisioning script, with no change to the list's columns.
 
@@ -133,7 +149,10 @@ The intranet team later adds another web part that awards points (Daily Check-in
 **General**
 
 - **FR-040**: All web parts MUST be usable with mouse, touch and keyboard only, with visible focus, labelled controls, and status shown in text as well as color.
-- **FR-041**: All web parts MUST follow the SharePoint site theme and work on desktop and mobile widths.
+- **FR-041**: All web parts MUST follow the SharePoint site theme and work on desktop and mobile widths. Mini Games' default BlueCloud appearance MUST follow the current site theme; a player-selected visual theme may override its game colors and background.
+- **FR-044**: Mini Games MUST default to the SharePoint theme and offer six selectable visual themes (BlueCloud, Space, Neon, Nature, Sunset and Retro Arcade), with at least three background options per theme. The player MUST be able to preview and select an appearance. The selected appearance is stored in the browser only; if storage is unavailable, the current selection remains active and a visible message explains it was not saved.
+- **FR-045**: Each game MUST show a shared elapsed-time indicator while it is active and after it ends. Elapsed time is informational only and MUST NOT affect controls, game rules or points.
+- **FR-046**: Tower Stack MUST show the highest raw score and the recorded Title for the matching Tower Stack ledger row before play. It MUST read from the existing Points Ledger using the indexed Activity column and existing read access; it MUST NOT create a list or require new permissions. It MUST show a loading state while reading, "No scores yet" for an empty result, and a visible error on failure; it MUST NOT invent scores or names.
 - **FR-042**: No data MUST leave the SharePoint tenant, and no additional sign-in MUST be required; the signed-in SharePoint user is the player.
 - **FR-043**: Adding a future points web part MUST require only a new Source value and its own rules, with no change to the ledger's columns.
 
@@ -167,8 +186,8 @@ The intranet team later adds another web part that awards points (Daily Check-in
 - Default content: a built-in list of at least 20 general workplace and technology words for Word Scramble, and at least 10 common technology acronym pairs for Acronym Match.
 - Points are whole numbers of 0 or more; no negative points.
 - Site owners and administrators can manage, correct or remove ledger rows directly in the list; the web parts offer no admin screens.
-- No leaderboard, rewards catalog, points spending or reporting in this version.
+- No cross-game leaderboard, rewards catalog, points spending or reporting in this version. Tower Stack's single high-score display is defined by FR-046.
 - Out of scope: the Daily Check-in web part (check-ins, streaks, Streak Bonus). It will have its own spec and will use this ledger unchanged.
 - The game points scale (FR-027) was chosen so every game is worth at most 10 points a day. The divisors and the Acronym Match formula are starting values that the business can tune later in the spec.
-- Only the signed-in user's rows are read for display; read access for other users' rows is governed by the list's permissions set by the site owner.
+- Only the signed-in user's rows are read for points totals. Tower Stack's high-score display reads only the score and recorded display name from matching Tower Stack rows, using the list's existing all-items read access.
 - This spec covers the Dev site first; promotion to Test and Production follows the project's usual release process.

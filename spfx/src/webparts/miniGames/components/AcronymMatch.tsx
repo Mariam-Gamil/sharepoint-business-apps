@@ -1,11 +1,11 @@
 import * as React from 'react';
-import { PrimaryButton, useTheme } from '@fluentui/react';
 import * as strings from 'MiniGamesWebPartStrings';
 import type { IGameResult } from '../../../models/IPointsLedger';
 import { buildDeck, IMatchState, IPair, MatchAction, matchReducer, newMatch } from '../../../logic/acronymMatch';
 import type { Rng } from '../../../logic/wordScramble';
 import { format } from './format';
-import { primaryButtonStyles, ResultCard } from './ui';
+import GameResultPopup from './GameResultPopup';
+import { GameTimer } from './ui';
 import styles from './MiniGames.module.scss';
 
 export interface IAcronymMatchProps {
@@ -15,6 +15,10 @@ export interface IAcronymMatchProps {
   now: () => number;
   onFinished: (result: IGameResult) => void;
   onPlayAgain: () => void;
+  customizerControl?: React.ReactNode;
+  pointsSummary?: React.ReactNode;
+  resultNotice?: string;
+  onResultPopupOpenChange?: (open: boolean) => void;
 }
 
 /** How long two cards that do not match stay face up. */
@@ -28,14 +32,28 @@ const reducer = (state: IMatchState, action: Action): IMatchState =>
   action.type === 'reset' ? action.state : matchReducer(state, action);
 
 /** Acronym Match (FR-024): flip two cards at a time to match acronyms with meanings. Score = moves. */
-export const AcronymMatch: React.FC<IAcronymMatchProps> = ({ pairs, pairCount, rng, now, onFinished, onPlayAgain }) => {
-  const theme = useTheme();
+export const AcronymMatch: React.FC<IAcronymMatchProps> = ({
+  pairs,
+  pairCount,
+  rng,
+  now,
+  onFinished,
+  onPlayAgain,
+  customizerControl,
+  pointsSummary,
+  resultNotice,
+  onResultPopupOpenChange
+}) => {
   const deal = (): IMatchState => newMatch(buildDeck(pairs, pairCount, rng));
   const [state, dispatch] = React.useReducer(reducer, undefined, deal);
+  const [resultPopupDismissed, setResultPopupDismissed] = React.useState(false);
   const [firstStart] = React.useState(now);
+  const [timerStart, setTimerStart] = React.useState(() => Date.now());
   const startedAt = React.useRef(firstStart);
   const reported = React.useRef(false);
   const buttons = React.useRef<Array<HTMLButtonElement | null>>([]);
+  const playAgainRef = React.useRef<HTMLButtonElement>(null);
+  const wasFinished = React.useRef(false);
 
   React.useEffect(() => {
     if (state.status !== 'twoUp') {
@@ -57,9 +75,25 @@ export const AcronymMatch: React.FC<IAcronymMatchProps> = ({ pairs, pairCount, r
     }
   }, [state.status]);
 
+  React.useEffect(() => {
+    onResultPopupOpenChange?.(state.status === 'finished' && !resultPopupDismissed);
+  }, [state.status, resultPopupDismissed, onResultPopupOpenChange]);
+
+  React.useEffect(() => {
+    if (state.status === 'finished' && resultPopupDismissed) {
+      playAgainRef.current?.focus();
+    } else if (wasFinished.current && state.status !== 'finished') {
+      buttons.current[0]?.focus();
+    }
+    wasFinished.current = state.status === 'finished';
+  }, [state.status, resultPopupDismissed]);
+
   const playAgain = (): void => {
     reported.current = false;
-    startedAt.current = now();
+    setResultPopupDismissed(false);
+    const started = now();
+    startedAt.current = started;
+    setTimerStart(Date.now());
     dispatch({ type: 'reset', state: deal() });
     onPlayAgain();
   };
@@ -79,6 +113,9 @@ export const AcronymMatch: React.FC<IAcronymMatchProps> = ({ pairs, pairCount, r
 
   const pairsTotal = state.cards.length / 2;
   const pairsFound = state.cards.filter((card) => card.state === 'matched').length / 2;
+  const timeLabel = strings.ElapsedTime.replace(/\s*\{0\}/, '').replace(/[:\s]+$/, '');
+  const movesLabel = strings.Moves.replace(/\s*\{0\}/, '').replace(/[:\s]+$/, '');
+  const pairsLabel = strings.PairsFound.replace(/\s*\{0\}\s*of\s*\{1\}/, '').replace(/[:\s]+$/, '');
   let announcement = '';
   if (state.status === 'finished') {
     announcement = format(strings.AcronymFinished, state.moves);
@@ -89,58 +126,95 @@ export const AcronymMatch: React.FC<IAcronymMatchProps> = ({ pairs, pairCount, r
   }
 
   return (
-    <div className={styles.game}>
-      <p className={styles.instructions}>{strings.AcronymInstructions}</p>
-      <div className={styles.progressTrack} aria-hidden="true">
-        <div className={styles.progressFill} style={{ width: `${pairsTotal ? (pairsFound / pairsTotal) * 100 : 0}%` }} />
-      </div>
-      <div className={styles.cardGrid}>
-        {state.cards.map((card, index) => {
-          const position = index + 1;
-          const label =
-            card.state === 'down'
-              ? format(strings.CardFaceDown, position)
-              : format(card.state === 'matched' ? strings.CardMatched : strings.CardFaceUp, position, card.text);
-          const faceUp = card.state !== 'down';
-          return (
-            <button
-              key={card.id}
-              ref={(el) => {
-                buttons.current[index] = el;
-              }}
-              type="button"
-              className={styles.card}
-              aria-label={label}
-              aria-pressed={faceUp}
-              onClick={() => dispatch({ type: 'flip', index })}
-              onKeyDown={(event) => onKeyDown(event, index)}
-            >
-              <span className={`${styles.cardInner} ${faceUp ? styles.cardFlipped : ''}`} aria-hidden="true">
-                <span className={`${styles.cardFace} ${styles.cardBack}`}>?</span>
-                {/* The text is only in the page once the card is face up. */}
-                <span className={`${styles.cardFace} ${styles.cardFront} ${card.state === 'matched' ? styles.cardMatched : ''}`}>
-                  {faceUp ? card.text : ''}
+    <div className={`${styles.gameLayout} ${styles.resultPopupHost}`}>
+      <div className={`${styles.game} ${styles.gameArea}`}>
+        <header className={styles.gameHeader}>
+          <div className={styles.gameIdentity}>
+            <p className={styles.eyebrow}>{strings.MiniGamesTitle}</p>
+            <h2 className={styles.gameName}>{strings.GameAcronymMatch}</h2>
+          </div>
+        </header>
+        <p className={styles.instructions}>{strings.AcronymInstructions}</p>
+        <div className={styles.progressTrack} aria-hidden="true">
+          <div className={styles.progressFill} style={{ width: `${pairsTotal ? (pairsFound / pairsTotal) * 100 : 0}%` }} />
+        </div>
+        <div className={styles.cardGrid}>
+          {state.cards.map((card, index) => {
+            const position = index + 1;
+            const label =
+              card.state === 'down'
+                ? format(strings.CardFaceDown, position)
+                : format(card.state === 'matched' ? strings.CardMatched : strings.CardFaceUp, position, card.text);
+            const faceUp = card.state !== 'down';
+            return (
+              <button
+                key={card.id}
+                ref={(el) => {
+                  buttons.current[index] = el;
+                }}
+                type="button"
+                className={styles.card}
+                aria-label={label}
+                aria-pressed={faceUp}
+                onClick={() => dispatch({ type: 'flip', index })}
+                onKeyDown={(event) => onKeyDown(event, index)}
+              >
+                <span className={`${styles.cardInner} ${faceUp ? styles.cardFlipped : ''}`} aria-hidden="true">
+                  <span className={`${styles.cardFace} ${styles.cardBack}`}>?</span>
+                  {/* The text is only in the page once the card is face up. */}
+                  <span className={`${styles.cardFace} ${styles.cardFront} ${card.state === 'matched' ? styles.cardMatched : ''}`}>
+                    {faceUp ? card.text : ''}
+                  </span>
                 </span>
-              </span>
-              {card.state === 'matched' && (
-                <span className={styles.matchedMark} aria-hidden="true">
-                  ✓
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      <div className={styles.hud}>
-        <p className={styles.chip}>
-          {format(strings.Moves, state.moves)} · {format(strings.PairsFound, pairsFound, pairsTotal)}
+                {card.state === 'matched' && (
+                  <span className={styles.matchedMark} aria-hidden="true">
+                    ✓
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <p className={styles.feedback} aria-live="polite">
+          {state.status === 'finished' && !resultPopupDismissed ? '' : announcement}
         </p>
       </div>
-      <p className={styles.feedback} aria-live="polite">{announcement}</p>
-      {state.status === 'finished' && (
-        <ResultCard value={state.moves} caption={strings.ResultMovesCaption}>
-          <PrimaryButton text={strings.PlayAgain} onClick={playAgain} styles={primaryButtonStyles(theme)} />
-        </ResultCard>
+      <aside className={styles.gameSidebar}>
+        <div className={styles.sideStats}>
+          <div className={styles.sideStat} aria-label={format(strings.ElapsedTime, '')}>
+            <span className={styles.sideStatLabel}>{timeLabel}</span>
+            <GameTimer startedAt={timerStart} running={state.status !== 'finished'} />
+          </div>
+          <div className={styles.sideStat} aria-label={format(strings.Moves, state.moves)}>
+            <span className={styles.sideStatLabel}>{movesLabel}</span>
+            <strong className={styles.sideStatValue}>{state.moves}</strong>
+          </div>
+          <div className={styles.sideStat} aria-label={format(strings.PairsFound, pairsFound, pairsTotal)}>
+            <span className={styles.sideStatLabel}>{pairsLabel}</span>
+            <strong className={styles.sideStatValue}>{pairsFound} of {pairsTotal}</strong>
+          </div>
+        </div>
+        {state.status === 'finished' && resultPopupDismissed && (
+          <button ref={playAgainRef} type="button" className={styles.resultSideAction} onClick={playAgain}>
+            {strings.PlayAgain}
+          </button>
+        )}
+        {pointsSummary}
+        {customizerControl}
+      </aside>
+      {state.status === 'finished' && !resultPopupDismissed && (
+        <GameResultPopup
+          title={strings.ResultPopupAcronymTitle}
+          message={announcement}
+          notice={resultNotice}
+          stats={[
+            { label: strings.ResultPopupMoves, value: state.moves },
+            { label: strings.ResultPopupTime, value: <GameTimer startedAt={timerStart} running={false} /> },
+            { label: strings.ResultPopupPairs, value: `${pairsFound} of ${pairsTotal}` }
+          ]}
+          onClose={() => setResultPopupDismissed(true)}
+          onPlayAgain={playAgain}
+        />
       )}
     </div>
   );

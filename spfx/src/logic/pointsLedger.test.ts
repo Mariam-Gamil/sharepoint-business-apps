@@ -11,10 +11,11 @@ import {
   MINI_GAMES_SOURCE,
   odataEscape,
   pointsForGame,
+  selectTowerStackLeader,
   summarize,
   userKey
 } from './pointsLedger';
-import type { IGameResult, IPlayToRecord } from '../models/IPointsLedger';
+import type { IGameResult, IPlayToRecord, ITowerStackScoreRow } from '../models/IPointsLedger';
 
 const USER = 'user@contoso.com';
 /** SharePoint returns null for empty columns; the model types them as optional. */
@@ -154,6 +155,50 @@ describe('summarize (FR-005, FR-006)', () => {
       { Points: 1, ActivityKey: SP_NULL }
     ];
     expect(summarize(rows, USER, TODAY)).toEqual({ total: 6, today: 0, awardedToday: false });
+  });
+});
+
+describe('selectTowerStackLeader', () => {
+  const row = (rawScore: number, title: string = 'Player One'): ITowerStackScoreRow => ({
+    Activity: 'Tower Stack',
+    Title: title,
+    Details: JSON.stringify({ game: 'TowerStack', rawScore })
+  });
+
+  it('returns no leader when the ledger has no Tower Stack rows', () => {
+    expect(selectTowerStackLeader([{ Activity: 'Word Scramble' }])).toBeUndefined();
+  });
+
+  it('selects the highest score and its recorded display name', () => {
+    expect(selectTowerStackLeader([row(4), row(12, 'Player Two'), row(9)])).toEqual({
+      score: 12,
+      playerName: 'Player Two'
+    });
+  });
+
+  it('keeps the first name for tied scores and replaces an unavailable name with a recorded name', () => {
+    expect(selectTowerStackLeader([row(8, ''), row(8, 'Player Two'), row(8, 'Player Three')])).toEqual({
+      score: 8,
+      playerName: 'Player Two'
+    });
+  });
+
+  it('keeps a valid score when the ledger only has the placeholder name', () => {
+    expect(selectTowerStackLeader([row(3, ' Player ')])).toEqual({ score: 3, playerName: undefined });
+  });
+
+  it.each([
+    { Activity: 'Tower Stack' },
+    { Activity: 'Tower Stack', Details: '{' },
+    { Activity: 'Tower Stack', Details: JSON.stringify({ game: 'WordScramble', rawScore: 4 }) },
+    { Activity: 'Tower Stack', Details: JSON.stringify({ game: 'TowerStack', rawScore: -1 }) }
+  ])('rejects invalid Tower Stack ledger data', (badRow) => {
+    expect(() => selectTowerStackLeader([badRow])).toThrow(/invalid|no score/i);
+  });
+
+  it('combines leaders across pages without changing the existing winner on a tie', () => {
+    const pageOne = selectTowerStackLeader([row(9, 'First')]);
+    expect(selectTowerStackLeader([row(9, 'Second')], pageOne)).toEqual({ score: 9, playerName: 'First' });
   });
 });
 

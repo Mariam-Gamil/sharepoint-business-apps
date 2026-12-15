@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { TowerStack, ITowerStackProps } from './TowerStack';
 import type { ITowerState } from '../../../logic/towerStack/engine';
 import type { ITowerScene, ITowerSceneOptions, TowerSceneLoader } from './towerStack/types';
@@ -38,6 +38,7 @@ const setup = async (props: Partial<ITowerStackProps> = {}, animating = false): 
       now={() => (clock += 1000)}
       onFinished={onFinished}
       onPlayAgain={onPlayAgain}
+      loadLeaderboard={() => Promise.resolve(undefined)}
       scheduleFrame={f.schedule}
       cancelFrame={f.cancel}
       loadScene={loadScene}
@@ -66,6 +67,10 @@ describe('TowerStack', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled();
     expect(screen.getByText('Height: 0')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '3D view of your tower' })).toBeInTheDocument();
+    expect(screen.getByText('0 m up')).toBeInTheDocument();
+    expect(screen.queryByText(/Orbit|Jet stream|Clouds/)).not.toBeInTheDocument();
+    expect(screen.getByText('No scores yet')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start' }).closest('[class*="towerSidebar"]')).not.toBeNull();
   });
 
   it('passes reduced motion to the scene', async () => {
@@ -81,13 +86,30 @@ describe('TowerStack', () => {
         now={() => 0}
         onFinished={jest.fn()}
         onPlayAgain={jest.fn()}
+        loadLeaderboard={() => new Promise(() => undefined)}
         loadScene={() => new Promise(() => undefined)}
         webglAvailable={() => true}
       />
     );
 
     expect(screen.getByText('Loading the game…')).toBeInTheDocument();
+    expect(screen.getByText('Loading high scores')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled();
+  });
+
+  it('shows the highest recorded score and its player name before the game starts', async () => {
+    await setup({ loadLeaderboard: () => Promise.resolve({ score: 14, playerName: 'Alex' }) });
+
+    expect(screen.getByText('Highest score')).toBeInTheDocument();
+    expect(screen.getByText('14')).toBeInTheDocument();
+    expect(screen.getByText('Top gamer')).toBeInTheDocument();
+    expect(screen.getByText('Alex')).toBeInTheDocument();
+  });
+
+  it('shows an error when the leaderboard cannot be loaded', async () => {
+    await setup({ loadLeaderboard: () => Promise.reject(new Error('offline')) });
+
+    expect(await screen.findByText('High scores could not be loaded. Try again later.')).toBeInTheDocument();
   });
 
   it('shows a friendly message and no game when WebGL is missing', async () => {
@@ -179,9 +201,14 @@ describe('TowerStack', () => {
     // The next block starts at the right edge, clear of the tower: dropping it now misses.
     fireEvent.click(area());
 
-    expect(screen.getByText('Game over. The block missed. Your tower is 1 blocks high.')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Game over' });
+    expect(within(dialog).getByText('Game over. The block missed. Your tower is 1 blocks high.')).toBeInTheDocument();
     expect(onFinished).toHaveBeenCalledTimes(1);
     expect(onFinished).toHaveBeenCalledWith({ game: 'TowerStack', rawScore: 1, durationMs: 1000, details: { difficulty: 'Normal' } });
+
+    const layout = dialog.parentElement?.parentElement;
+    expect(layout).toHaveClass('towerLayout');
+    expect(area().closest('[class*="towerPlayColumn"]')?.parentElement).toBe(layout);
 
     fireEvent.keyDown(area(), { key: 'Enter' });
     expect(onFinished).toHaveBeenCalledTimes(1);
@@ -235,6 +262,20 @@ describe('TowerStack', () => {
     expect(screen.getByRole('button', { name: 'Drop' })).toBeInTheDocument();
   });
 
+  it('closes the result popup without restarting and exposes Play again in the side panel', async () => {
+    const { onPlayAgain } = await setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Drop' }));
+    fireEvent.click(area());
+
+    const dialog = screen.getByRole('dialog', { name: 'Game over' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close results' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onPlayAgain).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Play again' })).toHaveFocus();
+  });
+
   it('cancels the frame and disposes the scene on unmount', async () => {
     const { f, scene, unmount } = await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
@@ -254,6 +295,7 @@ describe('TowerStack', () => {
         now={() => 0}
         onFinished={jest.fn()}
         onPlayAgain={jest.fn()}
+        loadLeaderboard={() => Promise.resolve(undefined)}
         loadScene={() => new Promise((resolve) => (resolveLoad = resolve)) as ReturnType<TowerSceneLoader>}
         webglAvailable={() => true}
       />

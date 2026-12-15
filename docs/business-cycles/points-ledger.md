@@ -11,7 +11,7 @@ Employees earn points for short activities on SharePoint pages. Every points eve
 | Role | SharePoint group | Can do |
 |------|------------------|--------|
 | Site owner | Associated Owners group | Full Control on the list: view, correct or remove any row, run provisioning. |
-| Player | Associated Members and Visitors groups | **Points Contributor** on the list: add rows and view rows. Cannot edit or delete any row. The web part shows only their own points. |
+| Player | Associated Members and Visitors groups | **Points Contributor** on the list: add rows and view rows. Cannot edit or delete any row. Mini Games shows only their own totals; Tower Stack also shows the highest score and recorded display name from the shared ledger. |
 | Page editor | Anyone who can edit the page | Adds the web part, chooses the game and its settings, and sets the list name. |
 
 ## Lists
@@ -23,7 +23,7 @@ Employees earn points for short activities on SharePoint pages. Every points eve
 | Title | `Title` | Single line of text (built in) | Yes | Player display name when the row was written. For reading only; never used in rules. |
 | Player | `Player` | Person (users only) | Yes | **Indexed.** Totals filter on `PlayerId`. |
 | Source | `Source` | Choice | Yes | `Mini Games`, `Daily Check-in` (reserved). New values are added by the provisioning script. |
-| Activity | `Activity` | Single line of text | Yes | `Word Scramble`, `Tower Stack`, `Acronym Match`; later `Daily Check-in`, `Streak Bonus`. |
+| Activity | `Activity` | Single line of text | Yes | **Indexed.** Tower Stack high scores filter on this column. Values include `Word Scramble`, `Tower Stack`, `Acronym Match`; later `Daily Check-in`, `Streak Bonus`. |
 | Points | `Points` | Number, 0 decimals, min 0 | Yes | 0–10 for Mini Games; 0 for practice. |
 | ActivityDate | `ActivityDate` | Date only | Yes | The user's local date of the activity, written as midnight in the site timezone. |
 | ActivityKey | `ActivityKey` | Single line of text (255) | Yes | **Indexed, unique values enforced.** See the key contract below. |
@@ -33,7 +33,7 @@ List settings:
 - No versioning: rows are never edited.
 - No attachments.
 - Item-level permissions: "Create items and edit items that were created by the user". With no Edit permission, users can't edit even their own rows.
-- Read access stays "Read all items". SharePoint doesn't allow "Read items that were created by the user" on a list that has a column with enforced unique values. The unique ActivityKey is the once-a-day guard, so it takes priority (decision 2026-12-10). Players who open the list directly can see other players' rows (name, points, game). The web part shows only the current user's points.
+- Read access stays "Read all items". SharePoint doesn't allow "Read items that were created by the user" on a list that has a column with enforced unique values. The unique ActivityKey is the once-a-day guard, so it takes priority (decision 2026-12-10). Players who open the list directly can see other players' rows (name, points, game). Mini Games shows only the current user's totals; Tower Stack also shows the highest raw score and Title from Tower Stack rows.
 - The list has its own permissions; it doesn't inherit them from the site.
 
 ### ActivityKey contract (all sources)
@@ -79,7 +79,7 @@ None in this version. Site owners can use the list's default view, filtered by P
 - [ ] The total and today's points match the user's rows, including rows from other sources.
 - [ ] A missing list shows "List <title> not found. Run the provisioning script." and the game can still be played.
 - [ ] A member cannot edit or delete any row.
-- [ ] The web part shows only the current user's points.
+- [ ] The web part shows only the current user's totals; Tower Stack shows only its highest raw score and recorded display name.
 - [ ] Every game can be played with the keyboard only and with touch.
 
 ## Adding a points source
@@ -97,7 +97,7 @@ Points are calculated in the browser. A user with technical skills could post a 
 ## Out of scope
 
 - The Daily Check-in web part (check-ins, streaks, Streak Bonus): separate spec.
-- Leaderboards, rewards, spending points, reports.
+- Cross-game leaderboards, rewards, spending points, reports. Tower Stack's single high-score display is defined by the game requirements.
 
 ## Open questions
 

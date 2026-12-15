@@ -64,14 +64,12 @@ jest.mock('three', () => {
     }
   }
   const materials: any[] = [];
-  class MeshLambertMaterial {
+  class MeshBasicMaterial {
     public dispose = jest.fn();
     public constructor(public options: unknown) {
       materials.push(this);
     }
   }
-  class AmbientLight extends Obj {}
-  class DirectionalLight extends Obj {}
   class Color {
     public constructor(public value: unknown) {}
   }
@@ -81,16 +79,14 @@ jest.mock('three', () => {
     OrthographicCamera,
     WebGLRenderer,
     BoxGeometry,
-    MeshLambertMaterial,
-    AmbientLight,
-    DirectionalLight,
+    MeshBasicMaterial,
     Color,
     __fakes: { renderers, geometries, materials }
   };
 });
 
 import { newGame, drop, step, ITowerState } from '../../../../logic/towerStack/engine';
-import { createTowerScene, MAX_PIXEL_RATIO, PALETTE } from './TowerScene';
+import { BLOCK_DRAW_SCALE, createTowerScene, MAX_PIXEL_RATIO, PALETTE, VIEW_HEIGHT } from './TowerScene';
 
 const fakes = (): { renderers: any[]; geometries: any[]; materials: any[] } => jest.requireMock('three').__fakes;
 const latest = <T>(list: T[]): T => list[list.length - 1];
@@ -98,6 +94,16 @@ const sceneOf = (scene: unknown): any => (scene as any)._scene;
 
 describe('TowerScene', () => {
   const canvas = {} as HTMLCanvasElement;
+
+  it('uses the specified top and side palette from the base toward the moving block', () => {
+    expect(PALETTE).toEqual([
+      ['#f5c518', '#dba90c', '#bd900a'],
+      ['#6ea8fe', '#4a86e0', '#376fc4'],
+      ['#fdf0b8', '#ecd98a', '#d3bf6c'],
+      ['#3b82f6', '#2a68cf', '#2056ad'],
+      ['#dbeafe', '#b6cdf0', '#97b2dc']
+    ]);
+  });
 
   it('uses a transparent renderer and caps the pixel ratio at 2', () => {
     Object.defineProperty(window, 'devicePixelRatio', { value: 3, configurable: true });
@@ -112,7 +118,53 @@ describe('TowerScene', () => {
   it('makes one material per palette colour and shares one geometry', () => {
     const before = fakes().materials.length;
     createTowerScene(canvas, { reducedMotion: false });
-    expect(fakes().materials.length - before).toBe(PALETTE.length);
+    expect(fakes().materials.length - before).toBe(PALETTE.length * 3);
+  });
+
+  it('uses the exact opaque palette on each block face and repeats it for the moving block', () => {
+    const scene = createTowerScene(canvas, { reducedMotion: true });
+    let state: ITowerState = newGame('Normal');
+    for (let i = 0; i < 4; i++) {
+      state = drop({ ...state, moving: { ...state.moving, x: 0.25 } });
+    }
+    scene.render(state, 0);
+
+    const faceColors = (mesh: any): unknown[] =>
+      mesh.material.map((material: any) => material.options.color.value);
+    const expectedFaceColors = (colors: string[]): string[] => {
+      const [top, left, right] = colors;
+      return [right, left, top, top, left, right];
+    };
+    const renderedBlocks = (scene as any)._blocks;
+    const moving = (scene as any)._moving;
+
+    expect(renderedBlocks.map(faceColors)).toEqual(PALETTE.map(expectedFaceColors));
+    expect(faceColors(moving)).toEqual(expectedFaceColors(PALETTE[0]));
+    moving.material.forEach((material: any) => {
+      expect(material.options).toMatchObject({
+        opacity: 1,
+        transparent: false,
+        toneMapped: false
+      });
+    });
+  });
+
+  it('keeps falling pieces on their own block palette', () => {
+    const scene = createTowerScene(canvas, { reducedMotion: false });
+    const cut = drop({ ...newGame('Normal'), moving: { x: 0.35, width: 0.5, dir: 1 } });
+    scene.render(cut, 16);
+    const falling = sceneOf(scene).children.filter((child: any) => child.geometry).pop();
+
+    expect(cut.status).toBe('playing');
+    expect(cut.lastCut).toBeDefined();
+    expect(falling.material.map((material: any) => material.options.color.value)).toEqual([
+      '#376fc4',
+      '#4a86e0',
+      '#6ea8fe',
+      '#6ea8fe',
+      '#4a86e0',
+      '#376fc4'
+    ]);
   });
 
   it('draws one mesh per block plus the moving block, and removes extras on a new game', () => {
@@ -168,6 +220,22 @@ describe('TowerScene', () => {
     expect((scene as any)._moving.visible).toBe(false);
   });
 
+  it('frames the full tower at game over without changing its blocks', () => {
+    const scene = createTowerScene(canvas, { reducedMotion: true });
+    let state = newGame('Normal');
+    for (let i = 0; i < 14; i++) {
+      state = drop({ ...state, moving: { ...state.moving, x: 0.25 } });
+    }
+    const over = drop({ ...state, moving: { ...state.moving, x: 0.99 } });
+
+    scene.render(over, 16);
+
+    expect(over.status).toBe('over');
+    expect((scene as any)._viewHeight).toBeGreaterThan(VIEW_HEIGHT);
+    expect((scene as any)._cameraY + 3 * BLOCK_DRAW_SCALE).toBeCloseTo(over.blocks.length * BLOCK_DRAW_SCALE / 2);
+    expect(sceneOf(scene).children.filter((child: any) => child.geometry)).toHaveLength(over.blocks.length + 1);
+  });
+
   it('resizes the renderer and ignores an empty size', () => {
     const scene = createTowerScene(canvas, { reducedMotion: false });
     const renderer = latest(fakes().renderers);
@@ -181,7 +249,7 @@ describe('TowerScene', () => {
     const scene = createTowerScene(canvas, { reducedMotion: false });
     const renderer = latest(fakes().renderers);
     const geometry = latest(fakes().geometries);
-    const materials = fakes().materials.slice(-PALETTE.length);
+    const materials = fakes().materials.slice(-PALETTE.length * 3);
 
     scene.dispose();
 

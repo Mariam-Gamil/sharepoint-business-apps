@@ -1,12 +1,13 @@
 import * as React from 'react';
-import { MessageBar, MessageBarType, PrimaryButton, Spinner, SpinnerSize, useTheme } from '@fluentui/react';
+import { MessageBar, MessageBarType, Spinner, SpinnerSize } from '@fluentui/react';
 import * as strings from 'MiniGamesWebPartStrings';
-import type { Difficulty, IGameResult } from '../../../models/IPointsLedger';
+import type { Difficulty, IGameResult, ITowerStackLeaderboard } from '../../../models/IPointsLedger';
 import { drop, ITowerState, newGame, score, step } from '../../../logic/towerStack/engine';
 import type { ITowerScene, TowerSceneLoader } from './towerStack/types';
 import { isWebGLAvailable } from './towerStack/webgl';
 import { format } from './format';
-import { primaryButtonStyles, ResultCard } from './ui';
+import GameResultPopup from './GameResultPopup';
+import { GameTimer } from './ui';
 import styles from './MiniGames.module.scss';
 
 export type FrameScheduler = (callback: (timestamp: number) => void) => number;
@@ -26,10 +27,18 @@ export interface ITowerStackProps {
   webglAvailable?: () => boolean;
   /** Injected in tests; default reads prefers-reduced-motion. */
   reducedMotion?: boolean;
+  loadLeaderboard: () => Promise<ITowerStackLeaderboard | undefined>;
+  sidebarContent?: React.ReactNode;
+  resultNotice?: string;
+  onResultPopupOpenChange?: (open: boolean) => void;
 }
 
 type Phase = 'ready' | 'playing' | 'over';
 type SceneStatus = 'loading' | 'ready' | 'unsupported' | 'failed';
+type LeaderboardState =
+  | { kind: 'loading' }
+  | { kind: 'loaded'; leader?: ITowerStackLeaderboard }
+  | { kind: 'error' };
 
 /** Longest frame step, so a slow frame never makes the block jump. */
 const MAX_FRAME_MS = 100;
@@ -62,15 +71,21 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
   cancelFrame = defaultCancel,
   loadScene = defaultLoadScene,
   webglAvailable = isWebGLAvailable,
-  reducedMotion
+  reducedMotion,
+  loadLeaderboard,
+  sidebarContent,
+  resultNotice,
+  onResultPopupOpenChange
 }) => {
-  const theme = useTheme();
   const [phase, setPhase] = React.useState<Phase>('ready');
+  const [resultPopupDismissed, setResultPopupDismissed] = React.useState(false);
   const [sceneStatus, setSceneStatus] = React.useState<SceneStatus>('loading');
   const [announcement, setAnnouncement] = React.useState(() => format(strings.TowerHeight, 0));
   // Display only: the height chip and the Perfect flash over the canvas.
   const [height, setHeight] = React.useState(0);
   const [perfectCount, setPerfectCount] = React.useState(0);
+  const [timerStart, setTimerStart] = React.useState(0);
+  const [leaderboard, setLeaderboard] = React.useState<LeaderboardState>({ kind: 'loading' });
 
   const gameRef = React.useRef<ITowerState>(newGame(difficulty));
   const phaseRef = React.useRef<Phase>('ready');
@@ -80,6 +95,37 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
   const startedAt = React.useRef(0);
   const areaRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const playAgainRef = React.useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    setLeaderboard({ kind: 'loading' });
+    Promise.resolve().then(() => loadLeaderboard()).then(
+      (leader) => {
+        if (active) {
+          setLeaderboard({ kind: 'loaded', leader });
+        }
+      },
+      () => {
+        if (active) {
+          setLeaderboard({ kind: 'error' });
+        }
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [loadLeaderboard]);
+
+  React.useEffect(() => {
+    onResultPopupOpenChange?.(phase === 'over' && !resultPopupDismissed);
+  }, [phase, resultPopupDismissed, onResultPopupOpenChange]);
+
+  React.useEffect(() => {
+    if (phase === 'over' && resultPopupDismissed) {
+      playAgainRef.current?.focus();
+    }
+  }, [phase, resultPopupDismissed]);
 
   const stopLoop = (): void => {
     if (frame.current !== undefined) {
@@ -186,8 +232,11 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
     if (sceneStatus !== 'ready') {
       return;
     }
+    setResultPopupDismissed(false);
     gameRef.current = newGame(difficulty);
-    startedAt.current = now();
+    const started = now();
+    startedAt.current = started;
+    setTimerStart(Date.now());
     setAnnouncement(format(strings.TowerHeight, 0));
     setHeight(0);
     setPerfectCount(0);
@@ -239,8 +288,6 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
     }
   };
 
-  const buttonStyles = primaryButtonStyles(theme);
-
   if (sceneStatus === 'unsupported' || sceneStatus === 'failed') {
     return (
       <div className={styles.game}>
@@ -253,48 +300,121 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
 
   return (
     <div className={styles.game}>
-      <p className={styles.instructions}>{strings.TowerInstructions}</p>
-      <div
-        ref={areaRef}
-        className={styles.towerArea}
-        role="application"
-        aria-label={strings.TowerAreaLabel}
-        tabIndex={0}
-        onKeyDown={onKeyDown}
-        onClick={phase === 'playing' ? dropBlock : undefined}
-      >
-        <canvas ref={canvasRef} className={styles.towerCanvas} aria-label={strings.TowerCanvasLabel} role="img" />
-        {sceneStatus === 'ready' && (
-          <div className={styles.towerHud} aria-hidden="true">
-            <span className={styles.glassChip}>▲ {height}</span>
-            {perfectCount > 0 && phase === 'playing' && (
-              <span key={perfectCount} className={styles.perfectFlash}>
-                {strings.PerfectBadge}
-              </span>
+      <p className={styles.visuallyHidden}>{strings.TowerInstructions}</p>
+      <div className={`${styles.towerLayout} ${styles.resultPopupHost}`}>
+        <div className={styles.towerPlayColumn}>
+          <div className={styles.towerFrame}>
+            <div
+              ref={areaRef}
+              className={styles.towerArea}
+              role="application"
+              aria-label={strings.TowerAreaLabel}
+              tabIndex={0}
+              onKeyDown={onKeyDown}
+              onClick={phase === 'playing' ? dropBlock : undefined}
+            >
+              <canvas ref={canvasRef} className={styles.towerCanvas} aria-label={strings.TowerCanvasLabel} role="img" />
+              {sceneStatus === 'loading' && (
+                <div className={styles.towerLoading}>
+                  <Spinner size={SpinnerSize.medium} label={strings.TowerLoading} />
+                </div>
+              )}
+            </div>
+            {sceneStatus === 'ready' && (
+              <div className={styles.towerOverlay}>
+                <div className={styles.towerHeightBadge}>
+                  <span className={styles.towerHeightIcon} aria-hidden="true">↗</span>
+                  {format(strings.TowerMetersUp, height)}
+                </div>
+                <div className={styles.towerTimer}>
+                  <GameTimer startedAt={timerStart} running={phase === 'playing'} />
+                </div>
+                <div className={styles.towerClimbMarker} aria-hidden="true">
+                  <span>{strings.TowerSkyClimb}</span>
+                </div>
+                <div className={styles.towerPlayHint}>{strings.TowerPlayHint}</div>
+                {perfectCount > 0 && phase === 'playing' && (
+                  <span key={perfectCount} className={styles.perfectFlash}>
+                    {strings.PerfectBadge}
+                  </span>
+                )}
+              </div>
+            )}
+            {phase === 'playing' && (
+              <div className={styles.towerAction}>
+                <button type="button" className={styles.towerActionButton} onClick={dropBlock}>
+                  {strings.Drop}
+                </button>
+              </div>
             )}
           </div>
-        )}
-        {sceneStatus === 'loading' && (
-          <div className={styles.towerLoading}>
-            <Spinner size={SpinnerSize.medium} label={strings.TowerLoading} />
-          </div>
+          <p
+            className={`${styles.progress} ${phase === 'over' ? styles.visuallyHidden : ''}`}
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {announcement}
+          </p>
+        </div>
+        <div className={styles.towerSidebar}>
+          {phase !== 'over' && (
+            <section className={styles.towerLeaderboard} aria-label={strings.TowerLeaderboardLabel} aria-live="polite">
+              <div className={styles.towerLeaderboardMetric}>
+                <span>{strings.TowerHighestScore}</span>
+                {leaderboard.kind === 'loaded' && leaderboard.leader && <strong>{leaderboard.leader.score}</strong>}
+              </div>
+              <div className={styles.towerLeaderboardMetric}>
+                <span>{strings.TowerTopGamer}</span>
+                {leaderboard.kind === 'loaded' && leaderboard.leader && (
+                  <strong>{leaderboard.leader.playerName ?? strings.TowerPlayerNameUnavailable}</strong>
+                )}
+              </div>
+              {leaderboard.kind === 'loading' && (
+                <Spinner size={SpinnerSize.small} label={strings.TowerScoresLoading} />
+              )}
+              {leaderboard.kind === 'loaded' && !leaderboard.leader && (
+                <p className={styles.towerNoScores}>{strings.TowerNoScoresYet}</p>
+              )}
+              {leaderboard.kind === 'error' && (
+                <MessageBar messageBarType={MessageBarType.warning}>{strings.TowerScoresLoadFailed}</MessageBar>
+              )}
+              {phase === 'ready' && (
+                <button
+                  type="button"
+                  className={`${styles.towerActionButton} ${styles.towerStartButton}`}
+                  disabled={sceneStatus !== 'ready'}
+                  onClick={start}
+                >
+                  {strings.Start}
+                </button>
+              )}
+            </section>
+          )}
+          {phase === 'over' && resultPopupDismissed && (
+            <>
+              <p className={styles.towerResultMessage}>{announcement}</p>
+              <button ref={playAgainRef} type="button" className={styles.resultSideAction} onClick={playAgain}>
+                {strings.PlayAgain}
+              </button>
+            </>
+          )}
+          {sidebarContent}
+        </div>
+        {phase === 'over' && !resultPopupDismissed && (
+          <GameResultPopup
+            title={strings.ResultPopupTowerTitle}
+            message={announcement}
+            notice={resultNotice}
+            stats={[
+              { label: strings.ResultPopupBlocks, value: score(gameRef.current) },
+              { label: strings.ResultPopupHeight, value: format(strings.TowerMetersUp, height) },
+              { label: strings.ResultPopupTime, value: <GameTimer startedAt={timerStart} running={false} /> }
+            ]}
+            onClose={() => setResultPopupDismissed(true)}
+            onPlayAgain={playAgain}
+          />
         )}
       </div>
-      <p className={styles.progress} aria-live="polite" aria-atomic="true">
-        {announcement}
-      </p>
-      {phase === 'over' ? (
-        <ResultCard value={height} caption={strings.ResultBlocksCaption}>
-          <PrimaryButton text={strings.PlayAgain} onClick={playAgain} styles={buttonStyles} />
-        </ResultCard>
-      ) : (
-        <div className={styles.actions}>
-          {phase === 'ready' && (
-            <PrimaryButton text={strings.Start} onClick={start} disabled={sceneStatus !== 'ready'} styles={buttonStyles} />
-          )}
-          {phase === 'playing' && <PrimaryButton text={strings.Drop} onClick={dropBlock} styles={buttonStyles} />}
-        </div>
-      )}
     </div>
   );
 };

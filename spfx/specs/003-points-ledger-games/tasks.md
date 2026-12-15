@@ -62,13 +62,13 @@ description: "Task list for Points Ledger and Mini Games"
   - The Lists table with every column of data-model.md "List: Points Ledger": `Points Ledger.Title`, `.Player`, `.Source`, `.Activity`, `.Points`, `.ActivityDate`, `.ActivityKey`, `.Details`, with internal names, types, required and indexed.
   - The ActivityKey contract.
   - Validation rules: FR-011, FR-012, FR-026, FR-027.
-  - Out of scope: Daily Check-in and the leaderboard.
+  - Out of scope: Daily Check-in and cross-game leaderboards (Tower Stack's single high-score display is covered by FR-046).
   - Known limit: client-side scoring (research R5).
 - [X] T010 [P] Write `provisioning/points-ledger/provision.ps1`, starting from `provisioning/_template/provision.ps1`:
   - Mandatory `-SiteUrl` and `-ClientId`.
   - Use `Ensure-List`, then `Ensure-Field` for data-model.md `Points Ledger.Player` (User), `.Source` (Choice: Mini Games, Daily Check-in), `.Activity` (Text), `.Points` (Number, min 0, 0 decimals), `.ActivityDate` (DateTime, date only), `.ActivityKey` (Text) and `.Details` (Note, plain text). All required except Details.
   - Add these helpers:
-    - `Ensure-Index` on Player.
+    - `Ensure-Index` on Player and Activity.
     - `Ensure-UniqueIndex` on ActivityKey (Indexed, then EnforceUniqueValues; a clear error on duplicates).
     - `Ensure-Choice` (additive).
     - `Ensure-RoleDefinition` "Points Contributor" (ViewListItems, AddListItems, OpenItems, ViewVersions, ViewPages, Open).

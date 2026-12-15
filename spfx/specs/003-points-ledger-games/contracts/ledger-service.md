@@ -30,6 +30,14 @@ The user identity is passed in by the web part from `this.context.pageContext.us
    - any other error throws `toServiceError(..., 'recordPlay', ...)`.
 5. Practice: `items.add(buildRow(play, buildPracticeKey(userKey, play.awardType, play.localDate, newPlayId()), 0, activityDate))` returns `{ outcome: 'practice', reason }`. Any error throws `toServiceError`.
 
+## getTowerStackLeaderboard()
+
+1. Read `items.select('Title','Activity','Details').filter("Activity eq 'Tower Stack'").orderBy('ID', true).top(5000)`.
+2. Read pages until a page is shorter than 5,000; select the highest `Details.rawScore` and that row's `Title`. Ascending ID order keeps the earliest row for tied scores.
+3. Return `undefined` when there are no Tower Stack rows. Malformed Tower Stack score details and SharePoint errors throw through `toServiceError`.
+
+This is a read-only display using the existing all-items list read permission. `Activity` must be indexed; the provisioning script creates that index idempotently.
+
 Row body (internal names): `{ Title, PlayerId, Source, Activity, Points, ActivityDate, ActivityKey, Details: JSON.stringify(details) }`.
 
 ### Logging
@@ -39,6 +47,7 @@ Only the service name, operation, list title and HTTP status are logged. The Act
 ## Test checklist (`PointsLedgerService.test.ts`)
 
 - getSummary: the `select`, `filter`, `orderBy` and `top` arguments; paging over 2 pages; mapping to the summary; empty result; 404 → ListNotFound; 403 → AccessDenied.
+- getTowerStackLeaderboard: indexed Activity filter, selected columns, ordering and paging; highest-score/name mapping; empty result; malformed details; 404 → ListNotFound; 403 → AccessDenied.
 - recordPlay:
   - award path: the check `filter` string with an escaped `'`, then the `add` body;
   - known awarded: no check, a practice add;

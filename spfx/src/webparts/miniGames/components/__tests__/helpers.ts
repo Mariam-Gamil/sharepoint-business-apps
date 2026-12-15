@@ -18,10 +18,23 @@ export const answerFor = (words: string[]): string => {
   return word;
 };
 
+/** Builds an answer by activating one available tile for each letter, including repeated letters. */
+export const selectAnswer = (value: string): void => {
+  const tileGroup = screen.getByLabelText(/^Scrambled word:/);
+  const tiles = Array.from(tileGroup.querySelectorAll<HTMLButtonElement>('[data-scramble-tile]'));
+  value.split('').forEach((letter) => {
+    const tile = tiles.find((candidate) => !candidate.disabled && candidate.textContent === letter);
+    if (!tile) {
+      throw new Error(`No available tile for "${letter}"`);
+    }
+    fireEvent.click(tile);
+  });
+};
+
 /** Answers every word of the current Word Scramble round correctly. */
 export const solveRound = (words: string[], count: number): void => {
   for (let i = 0; i < count; i++) {
-    fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: answerFor(words) } });
+    selectAnswer(answerFor(words));
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
   }
 };

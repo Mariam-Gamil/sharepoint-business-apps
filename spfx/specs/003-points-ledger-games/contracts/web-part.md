@@ -37,7 +37,7 @@ MiniGames (container; gets IPointsLedgerService, settings, now(), rng)
 
 - Each game has one focusable game area. Status changes are announced with `aria-live="polite"`.
 - **Word Scramble**: a labelled answer field; Enter submits; Skip and Play again buttons.
-- **Tower Stack**: the game area is a focusable region with `role="application"` and an `aria-label` that explains Space or Enter to drop; the WebGL canvas has its own `aria-label`; a visible Drop button for touch and mouse; a live region announces the height, "Perfect" and "Game over". With `prefers-reduced-motion` the camera moves instantly and nothing falls. Without WebGL a message replaces the game.
+- **Tower Stack**: before play, the side panel shows the highest score and recorded player name from the Points Ledger, with loading, empty and error states, plus a Start button. After game over, it shows the result card. The game area is a focusable region with `role="application"` and an `aria-label` that explains Space or Enter to drop; the WebGL canvas has its own `aria-label`; a visible Drop button for touch and mouse; a live region announces the height, "Perfect" and "Game over". With `prefers-reduced-motion` the camera moves instantly and nothing falls. Without WebGL a message replaces the game.
 - **Acronym Match**: the cards are `<button>`s in a grid; Tab or arrow keys move between them; the label gives the position and the face-up text; a matched card says "matched" in its label.
 - Text says earned or practice, not only color. Colors come from the theme palette. The layout works from 320 px wide.
 
