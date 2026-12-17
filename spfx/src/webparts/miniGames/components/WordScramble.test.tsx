@@ -34,6 +34,20 @@ const answer = (value: string): void => {
 const emptySlots = (): HTMLElement[] => screen.getAllByRole('button', { name: /^Slot \d+, empty$/ });
 
 describe('WordScramble', () => {
+  it.each([
+    { words: ['CAT', 'DOG'], density: 'short' },
+    { words: ['PLANET', 'GARDEN'], density: 'medium' },
+    { words: ['ADVENTURE', 'LANDSCAPE'], density: 'long' }
+  ])('matches tile and answer-slot sizing for $density words', ({ words, density }) => {
+    setup(2, words);
+
+    const tileGroup = screen.getByRole('group', { name: /^Scrambled word:/ });
+    const answerGroup = screen.getByRole('group', { name: 'Your answer' });
+
+    expect(tileGroup).toHaveAttribute('data-density', density);
+    expect(answerGroup.parentElement).toHaveAttribute('data-density', density);
+  });
+
   it('shows progress and letter tiles without a text input', () => {
     setup();
 
@@ -166,17 +180,51 @@ describe('WordScramble', () => {
     expect(onFinished).toHaveBeenCalledTimes(2);
   });
 
-  it('closes the result popup without restarting and exposes Play again in the side panel', () => {
+  it('keeps the completion popup open until Play again starts a fresh round', () => {
     const { onPlayAgain } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
 
-    const dialog = screen.getByRole('dialog', { name: 'Round complete!' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close results' }));
+    const dialog = screen.getByRole('dialog', { name: 'Good try!' });
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1);
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent.click(dialog.parentElement as HTMLElement);
+
+    expect(screen.getByRole('dialog', { name: 'Good try!' })).toBeInTheDocument();
     expect(onPlayAgain).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Play again' })).toHaveFocus();
-    expect(screen.getByText('You found 0 of 2 words.')).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Play again' }));
+
+    expect(onPlayAgain).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Word 1 of 2')).toBeInTheDocument();
+  });
+
+  it('shows a solved/skipped recap before the player restarts', () => {
+    setup();
+
+    answer(answerFor(WORDS));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Round complete!' });
+    const recap = within(dialog).getByRole('region', { name: 'Word recap' });
+
+    expect(within(recap).getAllByText('Solved')).toHaveLength(1);
+    expect(within(recap).getAllByText('Skipped')).toHaveLength(1);
+    const recapItems = within(recap).getAllByRole('listitem');
+    const recapWords = recapItems.map((item) => item.firstElementChild?.textContent);
+    expect(recapItems).toHaveLength(2);
+    expect(recapWords.every((word) => typeof word === 'string' && WORDS.includes(word))).toBe(true);
+    expect(new Set(recapWords).size).toBe(2);
+  });
+
+  it('uses a celebratory completion title for a perfect round', () => {
+    setup();
+
+    answer(answerFor(WORDS));
+    answer(answerFor(WORDS));
+
+    expect(screen.getByRole('dialog', { name: 'Brilliant round!' })).toBeInTheDocument();
   });
 });

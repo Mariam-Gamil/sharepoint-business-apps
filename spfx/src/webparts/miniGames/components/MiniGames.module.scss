@@ -1709,7 +1709,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   gap: 14px;
   padding: 14px 18px 16px;
   border-radius: 20px;
-  background: #241443;
+  background: #0a2051;
   color: #fff;
   font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -1768,7 +1768,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
     dt,
     dd {
-      color: #2a1650;
+      color: #0a1f4f;
     }
 
     dt {
@@ -1851,7 +1851,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     padding: 16px;
     border-radius: 18px;
     background: #fff;
-    color: #2a1650;
+    color: #0a1f4f;
   }
 
   .towerPlayColumn,
@@ -1954,7 +1954,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
     strong {
       overflow-wrap: anywhere;
-      color: #2a1650;
+      color: #0a1f4f;
       font-size: 23px;
       line-height: 1.15;
     }
@@ -1973,7 +1973,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     margin-top: auto;
     border-radius: 14px;
     background: #ffd166;
-    color: #2a1650;
+    color: #0a1f4f;
     font-size: 19px;
 
     &:hover:not(:disabled) {
@@ -1998,7 +1998,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
       border: 0;
       border-radius: 24px;
       background: #fff;
-      color: #2a1650;
+      color: #0a1f4f;
       box-shadow: 0 16px 36px rgba(13, 5, 33, 0.2);
     }
 
@@ -2014,7 +2014,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     .resultCaption {
-      color: #2a1650;
+      color: #0a1f4f;
       font-size: 14px;
       letter-spacing: 0.2em;
     }
@@ -2025,7 +2025,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
       border: 0 !important;
       border-radius: 999px !important;
       background: #ffd166 !important;
-      color: #2a1650 !important;
+      color: #0a1f4f !important;
       box-shadow: none !important;
       font: inherit;
       font-size: 16px;
@@ -2040,15 +2040,6 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
         outline-offset: 3px;
       }
     }
-  }
-
-  .towerResultMessage {
-    max-width: 30ch;
-    margin: 4px 0;
-    color: #2a1650;
-    font-size: 14px;
-    line-height: 1.5;
-    text-align: center;
   }
 
   .towerPracticeCard {
@@ -2719,8 +2710,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
         -webkit-text-fill-color: #2563c4;
       }
 
-      .towerResultPanel .resultCaption,
-      .towerResultMessage {
+      .towerResultPanel .resultCaption {
         color: #0f2a5c;
       }
 
@@ -4283,18 +4273,21 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 .resultPopupHost {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
 }
 
 .gameResultOverlay {
   position: absolute;
-  z-index: 10;
+  z-index: 30;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   border-radius: inherit;
-  padding: 12px;
-  background: rgba(6, 18, 48, 0.72);
+  padding: 16px;
+  background: rgba(10, 18, 34, 0.58);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   box-sizing: border-box;
 }
 
@@ -4303,8 +4296,9 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   display: grid;
   justify-items: center;
   gap: 8px;
-  width: min(340px, 100%);
-  max-height: 100%;
+  width: 100%;
+  max-width: min(440px, 92%);
+  max-height: calc(100% - 32px);
   min-width: 0;
   min-height: 0;
   height: auto;
@@ -4423,7 +4417,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 .gameResultStats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
   width: 100%;
 }
 
@@ -4468,17 +4462,25 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .gameResultNotice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
+  min-width: 0;
+  min-height: 36px;
   margin: 0;
-  padding: 6px 10px;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
   border-radius: 10px;
-  background: #fdf0b8;
-  color: #0f2a5c;
+  background: #f4f7fc;
+  color: #33486d;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
-  text-align: center;
+  text-align: left;
   box-sizing: border-box;
+  transition: background 180ms ease, color 180ms ease;
 }
 
 .gameResultActions {
@@ -4487,8 +4489,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   width: 100%;
 }
 
-.gameResultPlayAgain,
-.resultSideAction {
+.gameResultPlayAgain {
   width: 200px;
   max-width: 100%;
   min-width: 0;
@@ -4506,27 +4507,19 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
-.gameResultPlayAgain,
-.resultSideAction {
+.gameResultPlayAgain {
   box-sizing: border-box;
   background: #f5c518;
   color: #0f2a5c;
   box-shadow: 0 4px 0 rgba(15, 42, 92, 0.18);
 }
 
-.resultSideAction {
-  width: 100%;
-  margin-top: 4px;
-}
-
-.gameResultPlayAgain:hover,
-.resultSideAction:hover {
+.gameResultPlayAgain:hover {
   transform: translateY(-1px);
 }
 
 .gameResultClose:focus-visible,
-.gameResultPlayAgain:focus-visible,
-.resultSideAction:focus-visible {
+.gameResultPlayAgain:focus-visible {
   outline: 3px solid #2563c4;
   outline-offset: 3px;
 }
@@ -4569,8 +4562,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     animation: none;
   }
 
-  .gameResultPlayAgain,
-  .resultSideAction {
+  .gameResultPlayAgain {
     transition: none;
   }
 }
@@ -5075,6 +5067,177 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 
+.gameResultStat {
+  height: 64px;
+  min-height: 64px;
+  padding: 8px 6px;
+}
+
+.gameResultTrophy[data-mood='encouraging'],
+.gameResultTrophy[data-mood='neutral'] {
+  background: #eaf2ff;
+}
+
+.gameResultRecap {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.gameResultRecapTitle {
+  margin: 0;
+  color: #0f2a5c;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.gameResultRecapList {
+  max-height: 132px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  list-style: none;
+}
+
+.gameResultRecapItem {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  color: #0f2a5c;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.gameResultRecapItem + .gameResultRecapItem {
+  border-top: 1px solid #eaf2ff;
+}
+
+.gameResultRecapStatus {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eaf2ff;
+  color: #33486d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gameResultRecapStatus[data-status='solved'] {
+  background: #e8f6ec;
+  color: #176b34;
+}
+
+.gameResultNoticeIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.gameResultNoticeIcon:empty {
+  display: none;
+}
+
+.gameResultNotice[data-state='saving'] {
+  background: #f4f7fc;
+  color: #465777;
+}
+
+.gameResultNotice[data-state='saving'] .gameResultNoticeIcon {
+  display: inline-grid;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #bfd0e8;
+  border-right-color: #2563c4;
+  animation: gameResultSaving 800ms linear infinite;
+}
+
+.gameResultNotice[data-state='saved'] {
+  background: #e8f6ec;
+  color: #176b34;
+}
+
+.gameResultNotice[data-state='practice'] {
+  background: #fff8df;
+  color: #614b00;
+}
+
+.gameResultNotice[data-state='error'] {
+  background: #fff1f0;
+  color: #8a1c13;
+}
+
+.gameResultRecapItem > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.gameResultRecapItem > span:first-child > strong {
+  display: block;
+  color: #0f2a5c;
+  font-weight: 800;
+}
+
+.gameResultHint {
+  width: 100%;
+  margin: 0;
+  color: #465777;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.gameResultPlayAgain {
+  width: 100%;
+  flex: 1 1 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
+  font-size: 16px;
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.gameResultPlayAgain:hover {
+  background: #ffda45;
+}
+
+.gameResultPlayAgain:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 rgba(15, 42, 92, 0.18);
+}
+
+.gameResultPlayAgain:focus-visible {
+  outline: 3px solid #2563c4;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gameResultNotice,
+  .gameResultPlayAgain {
+    transition: none;
+  }
+
+  .gameResultNotice[data-state='saving'] .gameResultNoticeIcon {
+    animation: none;
+  }
+}
+
 @media (max-width: 540px) {
   .textGamePage.wordScramblePage {
     padding: 14px;
@@ -5104,6 +5267,351 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
       :global(.ms-Button) {
         padding: 0 14px;
       }
+    }
+  }
+}
+
+.textGamePage.wordScramblePage .gameResultOverlay {
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.textGamePage.wordScramblePage .gameResultTrophy[data-mood='encouraging'],
+.textGamePage.wordScramblePage .gameResultTrophy[data-mood='neutral'] {
+  background: #eaf2ff;
+}
+
+.textGamePage.wordScramblePage .gameResultTrophy[data-mood='encouraging'] .gameResultConfetti,
+.textGamePage.wordScramblePage .gameResultTrophy[data-mood='neutral'] .gameResultConfetti {
+  display: none;
+}
+
+.textGamePage.wordScramblePage .gameResultTrophy > svg {
+  width: 36px;
+  height: 36px;
+}
+
+.textGamePage.wordScramblePage .gameResultStats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.textGamePage.wordScramblePage .gameResultStat {
+  height: 64px;
+  min-height: 64px;
+  padding: 8px 4px;
+}
+
+.textGamePage.wordScramblePage .gameResultRecap {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.textGamePage.wordScramblePage .gameResultRecapTitle {
+  margin: 0;
+  color: #0f2a5c;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.textGamePage.wordScramblePage .gameResultRecapList {
+  max-height: 132px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  list-style: none;
+}
+
+.textGamePage.wordScramblePage .gameResultRecapItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  color: #0f2a5c;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+
+  & + & {
+    border-top: 1px solid #eaf2ff;
+  }
+}
+
+.textGamePage.wordScramblePage .gameResultRecapStatus {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eaf2ff;
+  color: #33486d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.textGamePage.wordScramblePage .gameResultRecapStatus[data-status='solved'] {
+  background: #e8f6ec;
+  color: #176b34;
+}
+
+.textGamePage.wordScramblePage .gameResultNotice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  min-width: 0;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  background: #f4f7fc;
+  color: #33486d;
+  text-align: left;
+  transition: background 180ms ease, color 180ms ease, opacity 180ms ease;
+}
+
+.textGamePage.wordScramblePage .gameResultNoticeIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.textGamePage.wordScramblePage .gameResultNoticeIcon:empty {
+  display: none;
+}
+
+.textGamePage.wordScramblePage .gameResultNotice[data-state='saving'] {
+  background: #f4f7fc;
+  color: #465777;
+}
+
+.textGamePage.wordScramblePage .gameResultNotice[data-state='saving'] .gameResultNoticeIcon {
+  display: inline-grid;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #bfd0e8;
+  border-right-color: #2563c4;
+  animation: gameResultSaving 800ms linear infinite;
+}
+
+.textGamePage.wordScramblePage .gameResultNotice[data-state='saved'] {
+  background: #e8f6ec;
+  color: #176b34;
+}
+
+.textGamePage.wordScramblePage .gameResultNotice[data-state='practice'] {
+  background: #fff8df;
+  color: #614b00;
+}
+
+.textGamePage.wordScramblePage .gameResultNotice[data-state='error'] {
+  background: #fff1f0;
+  color: #8a1c13;
+}
+
+.textGamePage.wordScramblePage .gameResultPlayAgain {
+  width: 100%;
+  flex: 1 1 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
+  font-size: 16px;
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.textGamePage.wordScramblePage .gameResultPlayAgain:hover {
+  background: #ffda45;
+}
+
+.textGamePage.wordScramblePage .gameResultPlayAgain:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 rgba(15, 42, 92, 0.18);
+}
+
+.textGamePage.wordScramblePage .gameResultPlayAgain:focus-visible {
+  outline: 3px solid #2563c4;
+  outline-offset: 3px;
+}
+
+@keyframes gameResultSaving {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 861px) {
+  .textGamePage.wordScramblePage .gameLayout {
+    min-height: min(552px, calc(100vh - 120px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .textGamePage.wordScramblePage .gameResultNotice,
+  .textGamePage.wordScramblePage .gameResultPlayAgain {
+    transition: none;
+  }
+
+  .textGamePage.wordScramblePage .gameResultNotice[data-state='saving'] .gameResultNoticeIcon {
+    animation: none;
+  }
+}
+
+.textGamePage.wordScramblePage {
+  .gameArea {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  .gameIntro {
+    display: grid;
+    flex: 0 0 auto;
+    gap: 8px;
+    width: min(100%, 640px);
+    margin: 0 auto;
+  }
+
+  .gamePlayArea {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    width: min(100%, 640px);
+    min-width: 0;
+    min-height: 0;
+    margin: 0 auto;
+  }
+
+  .scrambled {
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+    max-width: 640px;
+    margin: 0;
+  }
+
+  .answerRow {
+    justify-items: stretch;
+    gap: 12px;
+    width: 100%;
+    max-width: 640px;
+    margin: 0;
+  }
+
+  .answerLabel {
+    justify-self: center;
+    text-align: center;
+  }
+
+  .answerSlots {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .tile,
+  .answerSlot {
+    flex-basis: 60px;
+    width: 60px;
+    min-width: 60px;
+    height: 60px;
+    font-size: 23px;
+  }
+
+  .scrambled[data-density='short'] {
+    gap: 14px;
+
+    .tile {
+      flex-basis: 72px;
+      width: 72px;
+      height: 72px;
+      font-size: 28px;
+    }
+  }
+
+  .answerRow[data-density='short'] .answerSlots {
+    gap: 14px;
+  }
+
+  .answerRow[data-density='short'] .answerSlot {
+    flex-basis: 72px;
+    width: 72px;
+    min-width: 72px;
+    height: 72px;
+    font-size: 28px;
+  }
+
+  .scrambled[data-density='medium'] {
+    gap: 12px;
+  }
+
+  .answerRow[data-density='medium'] .answerSlots {
+    gap: 12px;
+  }
+
+  .scrambled[data-density='long'] {
+    flex-wrap: wrap;
+    gap: 9px;
+
+    .tile {
+      flex-basis: 48px;
+      width: 48px;
+      height: 48px;
+      font-size: 19px;
+    }
+  }
+
+  .answerRow[data-density='long'] .answerSlots {
+    gap: 9px;
+  }
+
+  .answerRow[data-density='long'] .answerSlot {
+    flex-basis: 48px;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    font-size: 19px;
+  }
+
+  .actions {
+    margin-top: 12px;
+
+    :global(.ms-Button:disabled .ms-Button-label) {
+      color: #355276 !important;
+    }
+  }
+
+  .feedback {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (max-width: 860px) {
+  .textGamePage.wordScramblePage {
+    .gameArea {
+      height: auto;
+      min-height: 0;
+    }
+
+    .gamePlayArea {
+      flex: 0 0 auto;
+      padding: 20px 0;
     }
   }
 }

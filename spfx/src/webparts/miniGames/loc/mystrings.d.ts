@@ -74,6 +74,9 @@ declare interface IMiniGamesWebPartStrings {
   AlreadyEarnedToday: string;
   PointsNotLoaded: string;
   Saving: string;
+  SavedWithDetails: string;
+  PracticeRoundAlreadyEarned: string;
+  PracticeRoundRaceLost: string;
   EarnedPoints: string;
   EarnedOnePoint: string;
   EarnedZeroPoints: string;
@@ -98,6 +101,11 @@ declare interface IMiniGamesWebPartStrings {
   Incorrect: string;
   Skipped: string;
   WordScrambleFinished: string;
+  WordScramblePerfectTitle: string;
+  WordScrambleEncouragingTitle: string;
+  WordScrambleRecap: string;
+  WordScrambleSolved: string;
+  WordScrambleSkipped: string;
 
   TowerInstructions: string;
   TowerAreaLabel: string;
@@ -119,8 +127,16 @@ declare interface IMiniGamesWebPartStrings {
   ResultBlocksCaption: string;
   ResultMovesCaption: string;
   ResultPopupAcronymTitle: string;
+  AcronymRoundCompleteTitle: string;
+  AcronymRecapTitle: string;
+  AcronymMatched: string;
   ResultPopupWordTitle: string;
   ResultPopupTowerTitle: string;
+  TowerCompletionTitle: string;
+  TowerCompletionZeroBlocks: string;
+  TowerCompletionOneBlock: string;
+  TowerCompletionManyBlocks: string;
+  TowerBeatYourTower: string;
   ResultPopupViewCards: string;
   ResultPopupViewGame: string;
   ResultPopupViewTower: string;

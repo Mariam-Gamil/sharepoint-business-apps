@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { GameResultPopup } from './GameResultPopup';
 import styles from './MiniGames.module.scss';
 
-const setup = (): { onClose: jest.Mock; onPlayAgain: jest.Mock } => {
+const setup = (requirePlayAgain = false): { onClose: jest.Mock; onPlayAgain: jest.Mock } => {
   const onClose = jest.fn();
   const onPlayAgain = jest.fn();
   render(
@@ -13,6 +13,7 @@ const setup = (): { onClose: jest.Mock; onPlayAgain: jest.Mock } => {
         message="You found 2 of 2 words."
         stats={[{ label: 'Correct', value: '2 of 2' }]}
         notice="You earned 1 point!"
+        requirePlayAgain={requirePlayAgain}
         onClose={onClose}
         onPlayAgain={onPlayAgain}
       />
@@ -68,5 +69,23 @@ describe('GameResultPopup', () => {
 
     expect(onClose).not.toHaveBeenCalled();
     expect(onPlayAgain).not.toHaveBeenCalled();
+  });
+
+  it('can require Play again and ignores close attempts through Escape or the backdrop', () => {
+    const { onClose, onPlayAgain } = setup(true);
+    const dialog = screen.getByRole('dialog', { name: 'Round complete!' });
+    const playAgain = within(dialog).getByRole('button', { name: 'Play again' });
+
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1);
+    expect(playAgain).toHaveFocus();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent.click(dialog.parentElement as HTMLElement);
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onPlayAgain).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Round complete!' })).toBeInTheDocument();
+
+    fireEvent.click(playAgain);
+    expect(onPlayAgain).toHaveBeenCalledTimes(1);
   });
 });

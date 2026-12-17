@@ -12,7 +12,8 @@ import { FrameCanceller, FrameScheduler, TowerStack } from './TowerStack';
 import type { TowerSceneLoader } from './towerStack/types';
 import { AcronymMatch } from './AcronymMatch';
 import { format } from './format';
-import { CoinIcon, GameIcon, themeVars } from './ui';
+import type { IGameResultPopupNotice } from './GameResultPopup';
+import { GameIcon, themeVars } from './ui';
 import AppearancePicker from './AppearancePicker';
 import { appearanceStyle, loadGameAppearance, saveGameAppearance } from './themeCatalog';
 import type { IGameAppearance } from './themeCatalog';
@@ -161,7 +162,25 @@ const MiniGames: React.FC<IMiniGamesProps> = ({
         : save.kind === 'error'
           ? save.message
           : undefined;
-  const gameProps = { now: nowMs, onFinished, onPlayAgain, resultNotice, onResultPopupOpenChange: setResultPopupOpen };
+  const completionNotice: IGameResultPopupNotice =
+    save.kind === 'saved'
+      ? save.outcome.outcome === 'practice'
+          ? {
+              kind: 'practice',
+              text: save.outcome.reason === 'raceLost' ? strings.PracticeRoundRaceLost : strings.PracticeRoundAlreadyEarned
+            }
+          : { kind: 'saved', text: format(strings.SavedWithDetails, savedText(save.outcome)) }
+      : save.kind === 'error'
+          ? { kind: 'error', text: save.message }
+          : { kind: 'saving', text: strings.Saving };
+  const gameProps = {
+    now: nowMs,
+    onFinished,
+    onPlayAgain,
+    resultNotice,
+    completionNotice,
+    onResultPopupOpenChange: setResultPopupOpen
+  };
   const pointsSummary =
     summary.kind !== 'error' ? (
       <PointsSummary loading={summary.kind === 'loading'} summary={summary.kind === 'ready' ? summary.summary : undefined} />

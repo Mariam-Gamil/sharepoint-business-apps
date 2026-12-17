@@ -6,6 +6,7 @@ import type { IGameResult } from '../../../models/IPointsLedger';
 import { IRoundState, isCorrect, newRound, Rng, RoundAction, roundReducer } from '../../../logic/wordScramble';
 import { format } from './format';
 import GameResultPopup from './GameResultPopup';
+import type { IGameResultPopupMood, IGameResultPopupNotice } from './GameResultPopup';
 import { GameTimer, prefersReducedMotion, primaryButtonStyles, secondaryButtonStyles } from './ui';
 import styles from './MiniGames.module.scss';
 
@@ -19,6 +20,7 @@ export interface IWordScrambleProps {
   customizerControl?: React.ReactNode;
   pointsSummary?: React.ReactNode;
   resultNotice?: string;
+  completionNotice?: IGameResultPopupNotice;
   onResultPopupOpenChange?: (open: boolean) => void;
 }
 
@@ -46,24 +48,25 @@ export const WordScramble: React.FC<IWordScrambleProps> = ({
   customizerControl,
   pointsSummary,
   resultNotice,
+  completionNotice,
   onResultPopupOpenChange
 }) => {
   const [state, dispatch] = React.useReducer(reducer, undefined, () => newRound(words, roundSize, rng));
   const theme = useTheme();
   const [slots, setSlots] = React.useState<Array<number | undefined>>([]);
   const [isShaking, setIsShaking] = React.useState(false);
-  const [resultPopupDismissed, setResultPopupDismissed] = React.useState(false);
   const [firstStart] = React.useState(now);
   const [timerStart, setTimerStart] = React.useState(() => Date.now());
   const startedAt = React.useRef(firstStart);
   const reported = React.useRef(false);
-  const playAgainRef = React.useRef<HTMLButtonElement>(null);
   const gameAreaRef = React.useRef<HTMLDivElement>(null);
   const tileButtonsRef = React.useRef<Array<HTMLButtonElement | null>>([]);
   const checkButtonRef = React.useRef<IButton | null>(null);
   const wasFinished = React.useRef(false);
+  const recapOutcomes = React.useRef<Array<'solved' | 'skipped' | undefined>>([]);
   const currentWord = state.words[state.index] ?? '';
   const scrambled = state.scrambled[state.index] ?? '';
+  const tileDensity = currentWord.length <= 5 ? 'short' : currentWord.length <= 8 ? 'medium' : 'long';
   const isComplete = slots.length === currentWord.length && slots.every((tileIndex) => tileIndex !== undefined);
   const selectedTileIndices = new Set(slots.filter((tileIndex): tileIndex is number => tileIndex !== undefined));
 
@@ -80,8 +83,8 @@ export const WordScramble: React.FC<IWordScrambleProps> = ({
   }, [state.status]);
 
   React.useEffect(() => {
-    onResultPopupOpenChange?.(state.status === 'finished' && !resultPopupDismissed);
-  }, [state.status, resultPopupDismissed, onResultPopupOpenChange]);
+    onResultPopupOpenChange?.(state.status === 'finished');
+  }, [state.status, onResultPopupOpenChange]);
 
   React.useEffect(() => {
     setSlots(emptySlots(currentWord.length));
@@ -100,20 +103,21 @@ export const WordScramble: React.FC<IWordScrambleProps> = ({
   }, [isShaking, currentWord]);
 
   React.useEffect(() => {
-    if (state.status === 'finished' && resultPopupDismissed) {
-      playAgainRef.current?.focus();
-    } else if (wasFinished.current && state.status !== 'finished') {
+    if (wasFinished.current && state.status !== 'finished') {
       const firstTile = gameAreaRef.current?.querySelector<HTMLButtonElement>('button[data-scramble-tile]:not(:disabled)');
       (firstTile ?? gameAreaRef.current)?.focus();
     }
     wasFinished.current = state.status === 'finished';
-  }, [state.status, resultPopupDismissed]);
+  }, [state.status]);
 
   const submit = (): void => {
     if (!isComplete || isShaking) {
       return;
     }
     const value = slots.map((tileIndex) => tileIndex === undefined ? '' : scrambled.charAt(tileIndex)).join('');
+    if (isCorrect(value, currentWord)) {
+      recapOutcomes.current[state.index] = 'solved';
+    }
     dispatch({ type: 'answer', value });
     if (isCorrect(value, currentWord) || prefersReducedMotion()) {
       setSlots(emptySlots(currentWord.length));
@@ -206,6 +210,7 @@ export const WordScramble: React.FC<IWordScrambleProps> = ({
   };
 
   const skip = (): void => {
+    recapOutcomes.current[state.index] = 'skipped';
     dispatch({ type: 'skip' });
     setSlots(emptySlots(currentWord.length));
     setIsShaking(false);
@@ -213,7 +218,7 @@ export const WordScramble: React.FC<IWordScrambleProps> = ({
 
   const playAgain = (): void => {
     reported.current = false;
-    setResultPopupDismissed(false);
+    recapOutcomes.current = [];
     const started = now();
     startedAt.current = started;
     setTimerStart(Date.now());
@@ -237,6 +242,25 @@ export const WordScramble: React.FC<IWordScrambleProps> = ({
   const correctLabel = strings.CorrectWordsScore.replace(/\s*\{0\}/, '').replace(/[:\s]+$/, '');
   const currentWordNumber = Math.min(state.index + 1, state.words.length);
   const resultMessage = format(strings.WordScrambleFinished, state.correct, state.words.length);
+  const isPerfectRound = state.words.length > 0 && state.correct === state.words.length;
+  const popupTitle = isPerfectRound
+    ? strings.WordScramblePerfectTitle
+    : state.correct === 0
+      ? strings.WordScrambleEncouragingTitle
+      : strings.ResultPopupWordTitle;
+  const popupMood: IGameResultPopupMood = isPerfectRound
+    ? 'celebratory'
+    : state.correct === 0
+      ? 'encouraging'
+      : 'neutral';
+  const recap = state.words.map((word, index) => {
+    const solved = recapOutcomes.current[index] === 'solved';
+    return {
+      label: word,
+      solved,
+      status: solved ? strings.WordScrambleSolved : strings.WordScrambleSkipped
+    };
+  });
   const sidebar = (
     <aside className={styles.gameSidebar}>
       <div className={styles.sideStats}>
@@ -253,11 +277,6 @@ export const WordScramble: React.FC<IWordScrambleProps> = ({
           <strong className={styles.sideStatValue}>{state.correct}</strong>
         </div>
       </div>
-      {state.status === 'finished' && resultPopupDismissed && (
-        <button ref={playAgainRef} type="button" className={styles.resultSideAction} onClick={playAgain}>
-          {strings.PlayAgain}
-        </button>
-      )}
       {pointsSummary}
       {customizerControl}
     </aside>
@@ -273,24 +292,24 @@ export const WordScramble: React.FC<IWordScrambleProps> = ({
               <h2 className={styles.gameName}>{strings.GameWordScramble}</h2>
             </div>
           </header>
-          <p className={styles.feedback} aria-live="polite">{feedback}</p>
-          {resultPopupDismissed && <p className={styles.result} role="status">{resultMessage}</p>}
         </div>
         {sidebar}
-        {!resultPopupDismissed && (
-          <GameResultPopup
-            title={strings.ResultPopupWordTitle}
-            message={resultMessage}
-            notice={resultNotice}
-            stats={[
-              { label: strings.ResultPopupCorrect, value: `${state.correct} of ${state.words.length}` },
-              { label: strings.ResultPopupTime, value: <GameTimer startedAt={timerStart} running={false} /> },
-              { label: strings.ResultPopupWords, value: state.words.length }
-            ]}
-            onClose={() => setResultPopupDismissed(true)}
-            onPlayAgain={playAgain}
-          />
-        )}
+        <GameResultPopup
+          title={popupTitle}
+          message={resultMessage}
+          mood={popupMood}
+          recap={recap}
+          recapTitle={strings.WordScrambleRecap}
+          notice={completionNotice?.text ?? resultNotice}
+          noticeKind={completionNotice?.kind}
+          requirePlayAgain
+          stats={[
+            { label: strings.ResultPopupCorrect, value: `${state.correct} of ${state.words.length}` },
+            { label: strings.ResultPopupTime, value: <GameTimer startedAt={timerStart} running={false} /> },
+            { label: strings.ResultPopupWords, value: state.words.length }
+          ]}
+          onPlayAgain={playAgain}
+        />
       </div>
     );
   }
@@ -303,87 +322,92 @@ export const WordScramble: React.FC<IWordScrambleProps> = ({
         className={`${styles.game} ${styles.gameArea}`}
         onKeyDown={handleGameKeyDown}
       >
-        <header className={styles.gameHeader}>
-          <div className={styles.gameIdentity}>
-            <p className={styles.eyebrow}>{strings.MiniGamesTitle}</p>
-            <h2 className={styles.gameName}>{strings.GameWordScramble}</h2>
+        <div className={styles.gameIntro}>
+          <header className={styles.gameHeader}>
+            <div className={styles.gameIdentity}>
+              <p className={styles.eyebrow}>{strings.MiniGamesTitle}</p>
+              <h2 className={styles.gameName}>{strings.GameWordScramble}</h2>
+            </div>
+          </header>
+          <p className={styles.instructions}>{strings.WordScrambleInstructions}</p>
+          <div className={styles.progressTrack} aria-hidden="true">
+            <div className={styles.progressFill} style={{ width: `${(state.index / state.words.length) * 100}%` }} />
           </div>
-        </header>
-        <p className={styles.instructions}>{strings.WordScrambleInstructions}</p>
-        <div className={styles.progressTrack} aria-hidden="true">
-          <div className={styles.progressFill} style={{ width: `${(state.index / state.words.length) * 100}%` }} />
         </div>
-        <div
-          key={state.index}
-          className={`${styles.scrambled} ${scrambled.length > 8 ? styles.scrambledLong : ''}`}
-          aria-label={`${strings.ScrambledWordLabel}: ${scrambled.split('').join(' ')}`}
-          role="group"
-        >
-          {scrambled.split('').map((letter, i) => (
-            <button
-              key={i}
-              ref={(element) => { tileButtonsRef.current[i] = element; }}
-              type="button"
-              data-scramble-tile="true"
-              className={styles.tile}
-              style={{ animationDelay: `${i * 40}ms` }}
-              aria-label={format(strings.WordScrambleAddLetter, letter)}
-              aria-pressed={selectedTileIndices.has(i)}
-              disabled={selectedTileIndices.has(i) || isShaking}
-              onClick={() => addTile(i)}
-            >
-              {letter}
-            </button>
-          ))}
-        </div>
-        <div className={styles.answerRow}>
-          <div className={styles.answerLabel}>{strings.AnswerLabel}</div>
-          <div className={`${styles.answerSlots} ${isShaking ? styles.shakeSlots : ''}`} role="group" aria-label={strings.AnswerLabel}>
-            {slots.map((tileIndex, index) => (
+        <div className={styles.gamePlayArea}>
+          <div
+            key={state.index}
+            className={`${styles.scrambled} ${scrambled.length > 8 ? styles.scrambledLong : ''}`}
+            data-density={tileDensity}
+            aria-label={`${strings.ScrambledWordLabel}: ${scrambled.split('').join(' ')}`}
+            role="group"
+          >
+            {scrambled.split('').map((letter, i) => (
               <button
-                key={index}
+                key={i}
+                ref={(element) => { tileButtonsRef.current[i] = element; }}
                 type="button"
-                className={`${styles.answerSlot} ${tileIndex === undefined ? styles.answerSlotEmpty : ''}`}
-                aria-label={tileIndex === undefined
-                  ? format(strings.WordScrambleEmptySlot, index + 1)
-                  : format(strings.WordScrambleFilledSlot, index + 1, scrambled.charAt(tileIndex))}
-                aria-pressed={tileIndex !== undefined}
-                disabled={isShaking}
-                onClick={() => removeSlot(index)}
+                data-scramble-tile="true"
+                className={styles.tile}
+                style={{ animationDelay: `${i * 40}ms` }}
+                aria-label={format(strings.WordScrambleAddLetter, letter)}
+                aria-pressed={selectedTileIndices.has(i)}
+                disabled={selectedTileIndices.has(i) || isShaking}
+                onClick={() => addTile(i)}
               >
-                {tileIndex === undefined ? '' : scrambled.charAt(tileIndex)}
+                {letter}
               </button>
             ))}
           </div>
-          <div className={styles.actions}>
-            <PrimaryButton
-              type="button"
-              data-scramble-action="check"
-              componentRef={checkButtonRef}
-              text={strings.Check}
-              disabled={!isComplete || isShaking}
-              onClick={submit}
-              styles={primaryButtonStyles(theme)}
-            />
+          <div className={styles.answerRow} data-density={tileDensity}>
+            <div className={styles.answerLabel}>{strings.AnswerLabel}</div>
+            <div className={`${styles.answerSlots} ${isShaking ? styles.shakeSlots : ''}`} role="group" aria-label={strings.AnswerLabel}>
+              {slots.map((tileIndex, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  className={`${styles.answerSlot} ${tileIndex === undefined ? styles.answerSlotEmpty : ''}`}
+                  aria-label={tileIndex === undefined
+                    ? format(strings.WordScrambleEmptySlot, index + 1)
+                    : format(strings.WordScrambleFilledSlot, index + 1, scrambled.charAt(tileIndex))}
+                  aria-pressed={tileIndex !== undefined}
+                  disabled={isShaking}
+                  onClick={() => removeSlot(index)}
+                >
+                  {tileIndex === undefined ? '' : scrambled.charAt(tileIndex)}
+                </button>
+              ))}
+            </div>
+            <div className={styles.actions}>
+              <PrimaryButton
+                type="button"
+                data-scramble-action="check"
+                componentRef={checkButtonRef}
+                text={strings.Check}
+                disabled={!isComplete || isShaking}
+                onClick={submit}
+                styles={primaryButtonStyles(theme)}
+              />
+              <DefaultButton
+                type="button"
+                data-scramble-action="skip"
+                text={strings.Skip}
+                onClick={skip}
+                styles={secondaryButtonStyles(theme)}
+              />
+            </div>
             <DefaultButton
               type="button"
-              data-scramble-action="skip"
-              text={strings.Skip}
-              onClick={skip}
+              data-scramble-action="clear"
+              className={styles.clearAnswer}
+              text={strings.WordScrambleClear}
+              disabled={!slots.some((tileIndex) => tileIndex !== undefined) || isShaking}
+              onClick={clearAnswer}
               styles={secondaryButtonStyles(theme)}
             />
           </div>
-          <DefaultButton
-            type="button"
-            data-scramble-action="clear"
-            className={styles.clearAnswer}
-            text={strings.WordScrambleClear}
-            disabled={!slots.some((tileIndex) => tileIndex !== undefined) || isShaking}
-            onClick={clearAnswer}
-            styles={secondaryButtonStyles(theme)}
-          />
+          <p className={styles.feedback} aria-live="polite">{feedback}</p>
         </div>
-        <p className={styles.feedback} aria-live="polite">{feedback}</p>
       </div>
       {sidebar}
     </div>

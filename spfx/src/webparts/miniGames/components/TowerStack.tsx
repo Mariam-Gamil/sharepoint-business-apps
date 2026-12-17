@@ -7,6 +7,7 @@ import type { ITowerScene, TowerSceneLoader } from './towerStack/types';
 import { isWebGLAvailable } from './towerStack/webgl';
 import { format } from './format';
 import GameResultPopup from './GameResultPopup';
+import type { IGameResultPopupMood, IGameResultPopupNotice } from './GameResultPopup';
 import { GameTimer } from './ui';
 import styles from './MiniGames.module.scss';
 
@@ -30,6 +31,7 @@ export interface ITowerStackProps {
   loadLeaderboard: () => Promise<ITowerStackLeaderboard | undefined>;
   sidebarContent?: React.ReactNode;
   resultNotice?: string;
+  completionNotice?: IGameResultPopupNotice;
   onResultPopupOpenChange?: (open: boolean) => void;
 }
 
@@ -75,10 +77,10 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
   loadLeaderboard,
   sidebarContent,
   resultNotice,
+  completionNotice,
   onResultPopupOpenChange
 }) => {
   const [phase, setPhase] = React.useState<Phase>('ready');
-  const [resultPopupDismissed, setResultPopupDismissed] = React.useState(false);
   const [sceneStatus, setSceneStatus] = React.useState<SceneStatus>('loading');
   const [announcement, setAnnouncement] = React.useState(() => format(strings.TowerHeight, 0));
   // Display only: the height chip and the Perfect flash over the canvas.
@@ -95,7 +97,6 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
   const startedAt = React.useRef(0);
   const areaRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  const playAgainRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
     let active = true;
@@ -118,14 +119,8 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
   }, [loadLeaderboard]);
 
   React.useEffect(() => {
-    onResultPopupOpenChange?.(phase === 'over' && !resultPopupDismissed);
-  }, [phase, resultPopupDismissed, onResultPopupOpenChange]);
-
-  React.useEffect(() => {
-    if (phase === 'over' && resultPopupDismissed) {
-      playAgainRef.current?.focus();
-    }
-  }, [phase, resultPopupDismissed]);
+    onResultPopupOpenChange?.(phase === 'over');
+  }, [phase, onResultPopupOpenChange]);
 
   const stopLoop = (): void => {
     if (frame.current !== undefined) {
@@ -232,7 +227,6 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
     if (sceneStatus !== 'ready') {
       return;
     }
-    setResultPopupDismissed(false);
     gameRef.current = newGame(difficulty);
     const started = now();
     startedAt.current = started;
@@ -275,6 +269,14 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
     onPlayAgain();
     start();
   };
+
+  const finalBlocks = score(gameRef.current);
+  const completionMessage = finalBlocks === 0
+    ? strings.TowerCompletionZeroBlocks
+    : finalBlocks === 1
+      ? strings.TowerCompletionOneBlock
+      : format(strings.TowerCompletionManyBlocks, finalBlocks);
+  const completionMood: IGameResultPopupMood = 'encouraging';
 
   const onKeyDown = (event: React.KeyboardEvent): void => {
     if (event.key !== ' ' && event.key !== 'Spacebar' && event.key !== 'Enter') {
@@ -390,27 +392,22 @@ export const TowerStack: React.FC<ITowerStackProps> = ({
               )}
             </section>
           )}
-          {phase === 'over' && resultPopupDismissed && (
-            <>
-              <p className={styles.towerResultMessage}>{announcement}</p>
-              <button ref={playAgainRef} type="button" className={styles.resultSideAction} onClick={playAgain}>
-                {strings.PlayAgain}
-              </button>
-            </>
-          )}
           {sidebarContent}
         </div>
-        {phase === 'over' && !resultPopupDismissed && (
+        {phase === 'over' && (
           <GameResultPopup
-            title={strings.ResultPopupTowerTitle}
-            message={announcement}
-            notice={resultNotice}
+            title={strings.TowerCompletionTitle}
+            message={completionMessage}
+            mood={completionMood}
+            hint={strings.TowerBeatYourTower}
+            notice={completionNotice?.text ?? resultNotice}
+            noticeKind={completionNotice?.kind}
+            requirePlayAgain
             stats={[
-              { label: strings.ResultPopupBlocks, value: score(gameRef.current) },
+              { label: strings.ResultPopupBlocks, value: finalBlocks },
               { label: strings.ResultPopupHeight, value: format(strings.TowerMetersUp, height) },
               { label: strings.ResultPopupTime, value: <GameTimer startedAt={timerStart} running={false} /> }
             ]}
-            onClose={() => setResultPopupDismissed(true)}
             onPlayAgain={playAgain}
           />
         )}

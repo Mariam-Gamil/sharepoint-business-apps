@@ -99,7 +99,7 @@ describe('MiniGames: recording a game', () => {
 
     solveRound(WORDS, 3);
 
-    expect(await screen.findByText('You earned 10 points!')).toBeInTheDocument();
+    expect(await screen.findByText('Saved — You earned 10 points!')).toBeInTheDocument();
     expect(service.recordPlay).toHaveBeenCalledWith(
       {
         source: 'Mini Games',
@@ -135,7 +135,7 @@ describe('MiniGames: recording a game', () => {
 
     skipAll();
 
-    expect(await screen.findByText('You earned 1 point!')).toBeInTheDocument();
+    expect(await screen.findByText('Saved — You earned 1 point!')).toBeInTheDocument();
   });
 
   it('explains a 0-point award', async () => {
@@ -157,11 +157,11 @@ describe('MiniGames: recording a game', () => {
 
     skipAll();
 
-    expect(await screen.findByText("Practice game: no points. You already earned today's points.")).toBeInTheDocument();
+    expect(await screen.findByText('Practice round — points already earned today.')).toBeInTheDocument();
     expect(service.recordPlay.mock.calls[0][1]).toBe(true);
   });
 
-  it('shows Tower Stack practice status in the sidebar and result popup, then restores the points footer when closed', async () => {
+  it('shows Tower Stack practice status in the sidebar and locked result popup', async () => {
     const service = fakeService({ total: 6, today: 6, awardedToday: true });
     service.recordPlay.mockResolvedValue({ outcome: 'practice', reason: 'alreadyAwarded' });
     renderGames(service, 'TowerStack');
@@ -174,15 +174,18 @@ describe('MiniGames: recording a game', () => {
         selector: 'div[class*="towerPracticeCard"]'
       })
     ).toBeInTheDocument();
-    const dialog = await screen.findByRole('dialog', { name: 'Game over' });
-    const pointsMessage = within(dialog).getByText("Practice game: no points. You already earned today's points.");
+    const dialog = await screen.findByRole('dialog', { name: 'Tower toppled!' });
+    const pointsMessage = within(dialog).getByText('Practice round — points already earned today.');
     expect(pointsMessage).toBeInTheDocument();
     expect(pointsMessage.closest('[class*="towerPointsFooter"]')).toBeNull();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close results' }));
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1);
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Tower toppled!' })).toBeInTheDocument();
 
-    const footerMessage = await screen.findByText("Practice game: no points. You already earned today's points.");
-    expect(footerMessage.closest('[class*="towerPointsFooter"]')).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Play again' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Drop' })).toBeInTheDocument();
+    expect(screen.getByText('Height: 0')).toBeInTheDocument();
   });
 
   it('explains practice when another window earned today’s points first', async () => {
@@ -193,18 +196,18 @@ describe('MiniGames: recording a game', () => {
 
     skipAll();
 
-    expect(await screen.findByText(/already earned in another window/)).toBeInTheDocument();
+    expect(await screen.findByText('Practice round — points were already earned in another window.')).toBeInTheDocument();
   });
 
   it('clears the result message on Play again', async () => {
     renderGames(fakeService());
     await screen.findByText('You can earn points today');
     skipAll();
-    await screen.findByText('You earned 10 points!');
+    await screen.findByText('Saved — You earned 10 points!');
 
     fireEvent.click(screen.getByRole('button', { name: 'Play again' }));
 
-    expect(screen.queryByText('You earned 10 points!')).toBeNull();
+    expect(screen.queryByText('Saved — You earned 10 points!')).toBeNull();
   });
 });
 
@@ -252,7 +255,9 @@ describe('MiniGames: failures (US3)', () => {
       await screen.findByText('Your points were not saved. List Points Ledger not found. Run the provisioning script.')
     ).toBeInTheDocument();
     expect(screen.queryByText(/You earned/)).toBeNull();
-    expect(screen.getByText('You found 0 of 3 words.')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('You found 0 of 3 words.')).toBeInTheDocument();
+    expect(screen.getAllByText('You found 0 of 3 words.')).toHaveLength(1);
   });
 
   it('suggests trying later for other save failures, and Play again still works', async () => {

@@ -5,6 +5,7 @@ import { buildDeck, IMatchState, IPair, MatchAction, matchReducer, newMatch } fr
 import type { Rng } from '../../../logic/wordScramble';
 import { format } from './format';
 import GameResultPopup from './GameResultPopup';
+import type { IGameResultPopupMood, IGameResultPopupNotice } from './GameResultPopup';
 import { GameTimer } from './ui';
 import styles from './MiniGames.module.scss';
 
@@ -18,6 +19,7 @@ export interface IAcronymMatchProps {
   customizerControl?: React.ReactNode;
   pointsSummary?: React.ReactNode;
   resultNotice?: string;
+  completionNotice?: IGameResultPopupNotice;
   onResultPopupOpenChange?: (open: boolean) => void;
 }
 
@@ -42,17 +44,16 @@ export const AcronymMatch: React.FC<IAcronymMatchProps> = ({
   customizerControl,
   pointsSummary,
   resultNotice,
+  completionNotice,
   onResultPopupOpenChange
 }) => {
   const deal = (): IMatchState => newMatch(buildDeck(pairs, pairCount, rng));
   const [state, dispatch] = React.useReducer(reducer, undefined, deal);
-  const [resultPopupDismissed, setResultPopupDismissed] = React.useState(false);
   const [firstStart] = React.useState(now);
   const [timerStart, setTimerStart] = React.useState(() => Date.now());
   const startedAt = React.useRef(firstStart);
   const reported = React.useRef(false);
   const buttons = React.useRef<Array<HTMLButtonElement | null>>([]);
-  const playAgainRef = React.useRef<HTMLButtonElement>(null);
   const wasFinished = React.useRef(false);
 
   React.useEffect(() => {
@@ -76,21 +77,18 @@ export const AcronymMatch: React.FC<IAcronymMatchProps> = ({
   }, [state.status]);
 
   React.useEffect(() => {
-    onResultPopupOpenChange?.(state.status === 'finished' && !resultPopupDismissed);
-  }, [state.status, resultPopupDismissed, onResultPopupOpenChange]);
+    onResultPopupOpenChange?.(state.status === 'finished');
+  }, [state.status, onResultPopupOpenChange]);
 
   React.useEffect(() => {
-    if (state.status === 'finished' && resultPopupDismissed) {
-      playAgainRef.current?.focus();
-    } else if (wasFinished.current && state.status !== 'finished') {
+    if (wasFinished.current && state.status !== 'finished') {
       buttons.current[0]?.focus();
     }
     wasFinished.current = state.status === 'finished';
-  }, [state.status, resultPopupDismissed]);
+  }, [state.status]);
 
   const playAgain = (): void => {
     reported.current = false;
-    setResultPopupDismissed(false);
     const started = now();
     startedAt.current = started;
     setTimerStart(Date.now());
@@ -113,6 +111,20 @@ export const AcronymMatch: React.FC<IAcronymMatchProps> = ({
 
   const pairsTotal = state.cards.length / 2;
   const pairsFound = state.cards.filter((card) => card.state === 'matched').length / 2;
+  const allPairsMatched = pairsTotal > 0 && pairsFound === pairsTotal;
+  const resultTitle = allPairsMatched ? strings.ResultPopupAcronymTitle : strings.AcronymRoundCompleteTitle;
+  const resultMood: IGameResultPopupMood = allPairsMatched ? 'celebratory' : 'encouraging';
+  const matchedPairs = state.cards
+    .filter((card) => card.face === 'acronym' && card.state === 'matched')
+    .map((card) => {
+      const meaning = state.cards.filter((candidate) => candidate.pairId === card.pairId && candidate.face === 'meaning')[0];
+      return {
+        label: card.text,
+        detail: meaning?.text,
+        status: strings.AcronymMatched,
+        solved: true
+      };
+    });
   const timeLabel = strings.ElapsedTime.replace(/\s*\{0\}/, '').replace(/[:\s]+$/, '');
   const movesLabel = strings.Moves.replace(/\s*\{0\}/, '').replace(/[:\s]+$/, '');
   const pairsLabel = strings.PairsFound.replace(/\s*\{0\}\s*of\s*\{1\}/, '').replace(/[:\s]+$/, '');
@@ -176,7 +188,7 @@ export const AcronymMatch: React.FC<IAcronymMatchProps> = ({
           })}
         </div>
         <p className={styles.feedback} aria-live="polite">
-          {state.status === 'finished' && !resultPopupDismissed ? '' : announcement}
+          {state.status === 'finished' ? '' : announcement}
         </p>
       </div>
       <aside className={styles.gameSidebar}>
@@ -194,25 +206,24 @@ export const AcronymMatch: React.FC<IAcronymMatchProps> = ({
             <strong className={styles.sideStatValue}>{pairsFound} of {pairsTotal}</strong>
           </div>
         </div>
-        {state.status === 'finished' && resultPopupDismissed && (
-          <button ref={playAgainRef} type="button" className={styles.resultSideAction} onClick={playAgain}>
-            {strings.PlayAgain}
-          </button>
-        )}
         {pointsSummary}
         {customizerControl}
       </aside>
-      {state.status === 'finished' && !resultPopupDismissed && (
+      {state.status === 'finished' && (
         <GameResultPopup
-          title={strings.ResultPopupAcronymTitle}
+          title={resultTitle}
           message={announcement}
-          notice={resultNotice}
+          mood={resultMood}
+          recap={matchedPairs}
+          recapTitle={strings.AcronymRecapTitle}
+          notice={completionNotice?.text ?? resultNotice}
+          noticeKind={completionNotice?.kind}
+          requirePlayAgain
           stats={[
             { label: strings.ResultPopupMoves, value: state.moves },
             { label: strings.ResultPopupTime, value: <GameTimer startedAt={timerStart} running={false} /> },
             { label: strings.ResultPopupPairs, value: `${pairsFound} of ${pairsTotal}` }
           ]}
-          onClose={() => setResultPopupDismissed(true)}
           onPlayAgain={playAgain}
         />
       )}

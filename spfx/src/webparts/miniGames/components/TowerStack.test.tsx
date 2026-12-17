@@ -201,8 +201,10 @@ describe('TowerStack', () => {
     // The next block starts at the right edge, clear of the tower: dropping it now misses.
     fireEvent.click(area());
 
-    const dialog = screen.getByRole('dialog', { name: 'Game over' });
-    expect(within(dialog).getByText('Game over. The block missed. Your tower is 1 blocks high.')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Tower toppled!' });
+    expect(within(dialog).getByText('The block missed. Your tower reached 1 block.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Beat your tower next time!')).toBeInTheDocument();
+    expect(dialog.querySelector('[data-mood="encouraging"]')).toBeInTheDocument();
     expect(onFinished).toHaveBeenCalledTimes(1);
     expect(onFinished).toHaveBeenCalledWith({ game: 'TowerStack', rawScore: 1, durationMs: 1000, details: { difficulty: 'Normal' } });
 
@@ -262,18 +264,22 @@ describe('TowerStack', () => {
     expect(screen.getByRole('button', { name: 'Drop' })).toBeInTheDocument();
   });
 
-  it('closes the result popup without restarting and exposes Play again in the side panel', async () => {
+  it('keeps the result popup locked until Play again is selected', async () => {
     const { onPlayAgain } = await setup();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     fireEvent.click(screen.getByRole('button', { name: 'Drop' }));
     fireEvent.click(area());
 
-    const dialog = screen.getByRole('dialog', { name: 'Game over' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close results' }));
+    const dialog = screen.getByRole('dialog', { name: 'Tower toppled!' });
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent.click(dialog.parentElement as HTMLElement);
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Tower toppled!' })).toBeInTheDocument();
     expect(onPlayAgain).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Play again' })).toHaveFocus();
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Play again' }));
+    expect(onPlayAgain).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('cancels the frame and disposes the scene on unmount', async () => {

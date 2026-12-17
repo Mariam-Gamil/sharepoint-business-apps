@@ -117,6 +117,15 @@ describe('AcronymMatch', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'You won!' });
     expect(within(dialog).getByText('All pairs found in 2 moves.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('region', { name: 'Matched pairs' })).toBeInTheDocument();
+    const acronymCard = expectedDeck().find((item) => item.face === 'acronym');
+    const meaningCard = expectedDeck().find((item) => item.pairId === acronymCard?.pairId && item.face === 'meaning');
+    expect(acronymCard).toBeDefined();
+    expect(meaningCard).toBeDefined();
+    expect(within(dialog).getByText(acronymCard!.text)).toBeInTheDocument();
+    expect(within(dialog).getByText(meaningCard!.text)).toBeInTheDocument();
+    expect(dialog.querySelector('[data-mood="celebratory"]')).toBeInTheDocument();
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1);
     expect(onFinished).toHaveBeenCalledTimes(1);
     expect(onFinished).toHaveBeenCalledWith({ game: 'AcronymMatch', rawScore: 2, durationMs: 2000, details: { pairs: 2 } });
 
@@ -125,7 +134,7 @@ describe('AcronymMatch', () => {
     expect(screen.getAllByRole('button', { name: /face down/ })).toHaveLength(4);
   });
 
-  it('closes the result popup without restarting and exposes Play again in the side panel', () => {
+  it('keeps the result popup locked until Play again is selected', () => {
     const { onPlayAgain } = setup();
     pairPositions().forEach(([a, b]) => {
       fireEvent.click(card(a));
@@ -133,10 +142,14 @@ describe('AcronymMatch', () => {
     });
 
     const dialog = screen.getByRole('dialog', { name: 'You won!' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close results' }));
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent.click(dialog.parentElement as HTMLElement);
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'You won!' })).toBeInTheDocument();
     expect(onPlayAgain).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Play again' })).toHaveFocus();
+    expect(within(dialog).getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Play again' }));
+    expect(onPlayAgain).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
