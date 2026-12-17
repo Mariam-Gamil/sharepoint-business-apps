@@ -280,17 +280,6 @@ const MiniGames: React.FC<IMiniGamesProps> = ({
               <Spinner size={SpinnerSize.small} label={strings.Saving} labelPosition="right" />
             </div>
           )}
-          {save.kind === 'saved' && (
-            <div className={`${styles.toast} ${save.outcome.outcome === 'awarded' ? styles.toastAward : styles.toastPractice}`}>
-              {save.outcome.outcome === 'awarded' && <CoinIcon size={34} className={styles.coin} />}
-              <span>{savedText(save.outcome)}</span>
-              {save.outcome.outcome === 'awarded' && save.outcome.points > 0 && (
-                <span className={styles.toastPoints} aria-hidden="true">
-                  {format(strings.PointsGained, save.outcome.points)}
-                </span>
-              )}
-            </div>
-          )}
           {save.kind === 'error' && <MessageBar messageBarType={MessageBarType.warning}>{save.message}</MessageBar>}
         </div>
       )}
