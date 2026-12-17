@@ -3586,14 +3586,14 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .tile {
-    flex: 0 0 108px;
-    width: 108px;
-    height: 94px;
+    flex: 0 0 90px;
+    width: 60px;
+    height: 60px;
     border: 0;
     border-radius: 40px;
     background: #f5c518;
     color: #0f2a5c;
-    font-size: 46px;
+    font-size: 30px;
     font-weight: 700;
     box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
 
@@ -4597,7 +4597,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     &[aria-pressed='true'] {
-      opacity: 0.35;
+      opacity: 0.35 !important;
       box-shadow: none;
       transform: none;
     }
@@ -4634,23 +4634,23 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .answerSlot {
-    display: grid;
-    flex: 0 0 56px;
-    place-items: center;
-    width: 56px;
-    min-width: 56px;
-    height: 64px;
-    margin: 0;
-    padding: 0;
+    background: #fff;
     border: 3px solid #f5c518;
     border-radius: 40px;
-    background: #fff;
-    color: #0f2a5c;
-    font: inherit;
-    font-size: 28px;
-    font-weight: 800;
-    cursor: pointer;
     box-sizing: border-box;
+    color: #0f2a5c;
+    cursor: pointer;
+    display: grid;
+    flex: 0 0 60px;
+    font: inherit;
+    font-size: 24px;
+    font-weight: 800;
+    height: 50px;
+    margin: 0;
+    min-width: 50px;
+    padding: 0;
+    place-items: center;
+    width: 50px;
 
     &:focus-visible {
       outline: 3px solid #fff;
