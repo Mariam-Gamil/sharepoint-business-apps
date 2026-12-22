@@ -1,0 +1,14 @@
+installed:
+- spectest
+settings:
+  auto_execute_hooks: true
+hooks:
+  after_implement:
+  - extension: spectest
+    command: speckit.spectest.gaps
+    enabled: true
+    optional: true
+    priority: 10
+    prompt: Check for untested spec requirements?
+    description: Scan for spec requirements with no matching tests after implementation
+    condition: null

@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "spectest": {
+      "version": "1.0.0",
+      "source": "local",
+      "manifest_hash": "sha256:316a0349d05ae4728fcdd951e434eab96691b4e8f1e6e6fbe5e69f73207bb950",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.spectest.generate",
+          "speckit.spectest.coverage",
+          "speckit.spectest.gaps",
+          "speckit.spectest.plan"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-22T09:56:47.982223+00:00"
+    }
+  }
+}
