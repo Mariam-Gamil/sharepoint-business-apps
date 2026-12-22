@@ -1,8 +1,11 @@
 import { WebPartContext } from '@microsoft/sp-webpart-base';
 import { spfi, SPFx, SPFI } from '@pnp/sp';
-import '@pnp/sp/webs';
+import { IWeb, Web } from '@pnp/sp/webs';
 import '@pnp/sp/lists';
 import '@pnp/sp/items';
+import '@pnp/sp/site-users/web';
+import { PermissionKind } from '@pnp/sp/security';
+import '@pnp/sp/security/list';
 
 let _sp: SPFI | undefined;
 
@@ -19,3 +22,16 @@ export const getSP = (context?: WebPartContext): SPFI => {
   }
   return _sp;
 };
+
+/**
+ * The current web, or another web on the same tenant when siteUrl is set.
+ * Web([parent, url]) copies the shared instance's behaviors, so no second spfi() is created.
+ */
+export const getWeb = (siteUrl?: string): IWeb => {
+  const sp = getSP();
+  const url = (siteUrl ?? '').trim();
+  return url ? Web([sp.web, url]) : sp.web;
+};
+
+/** Permission checked before showing Approve and Reject. Exported here so services never import PnPjs enums directly. */
+export const EDIT_LIST_ITEMS: PermissionKind = PermissionKind.EditListItems;
