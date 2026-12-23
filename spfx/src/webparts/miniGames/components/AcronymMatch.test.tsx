@@ -123,7 +123,7 @@ describe('AcronymMatch', () => {
     expect(acronymCard).toBeDefined();
     expect(meaningCard).toBeDefined();
     expect(within(dialog).getByText(acronymCard!.text)).toBeInTheDocument();
-    expect(within(dialog).getByText(meaningCard!.text)).toBeInTheDocument();
+    expect(within(dialog).getByText(`— ${meaningCard!.text}`)).toBeInTheDocument();
     expect(dialog.querySelector('[data-mood="celebratory"]')).toBeInTheDocument();
     expect(within(dialog).getAllByRole('button')).toHaveLength(1);
     expect(onFinished).toHaveBeenCalledTimes(1);
