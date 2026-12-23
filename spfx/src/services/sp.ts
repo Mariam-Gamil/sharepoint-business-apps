@@ -6,6 +6,7 @@ import '@pnp/sp/items';
 import '@pnp/sp/site-users/web';
 import { PermissionKind } from '@pnp/sp/security';
 import '@pnp/sp/security/list';
+import '@pnp/sp/regional-settings';
 
 let _sp: SPFI | undefined;
 

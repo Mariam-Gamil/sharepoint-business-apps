@@ -23,6 +23,9 @@
  *
  * Non-builder methods:
  *   - `update` and `currentUserHasPermissions` are jest.fn()s resolving to undefined / true.
+ *   - `add` (items.add) is a jest.fn() resolving to `{ Id: 1 }`; `localTimeToUTC`
+ *     (web.regionalSettings.timeZone.localTimeToUTC) resolves to its argument plus 'Z'.
+ *     Override with `chain.add.mockRejectedValueOnce(...)` etc.
  *   - Paged reads: `mockPages(chain, [[...page1], [...page2]])` makes the chain async-iterable
  *     like a PnPjs items collection. A page entry that is an Error rejects that `next()`.
  *   - `getWeb(siteUrl?)` returns the same chain (as `getSP().web`) and records the URL.
@@ -40,7 +43,7 @@ const BUILDER_METHODS = [
   'using'
 ] as const;
 
-const PROPERTIES = ['web', 'lists', 'items', 'fields', 'views', 'currentUser'] as const;
+const PROPERTIES = ['web', 'lists', 'items', 'fields', 'views', 'currentUser', 'regionalSettings', 'timeZone'] as const;
 
 type BuilderMethod = typeof BUILDER_METHODS[number];
 type ChainProperty = typeof PROPERTIES[number];
@@ -50,6 +53,8 @@ export type PnPChainMock = jest.Mock<Promise<unknown>, []> &
   { [K in ChainProperty]: PnPChainMock } & {
     update: jest.Mock;
     currentUserHasPermissions: jest.Mock;
+    add: jest.Mock;
+    localTimeToUTC: jest.Mock;
   };
 
 const ASYNC_ITERATOR: symbol = (Symbol as unknown as { asyncIterator: symbol }).asyncIterator;
@@ -67,6 +72,8 @@ export const createPnPChain = (result: unknown, error?: unknown): PnPChainMock =
   });
   chain.update = jest.fn(() => Promise.resolve(undefined));
   chain.currentUserHasPermissions = jest.fn(() => Promise.resolve(true));
+  chain.add = jest.fn(() => Promise.resolve({ Id: 1 }));
+  chain.localTimeToUTC = jest.fn((localTime: string) => Promise.resolve(`${localTime}Z`));
 
   return chain;
 };

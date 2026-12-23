@@ -2,6 +2,7 @@ import { Logger, LogLevel } from '@pnp/logging';
 import type { IList } from '@pnp/sp/lists';
 import { EDIT_LIST_ITEMS, getWeb } from './sp';
 import { getStatus, ServiceError, toServiceError, ValidationError } from './ServiceError';
+import { IPageIterator, MAX_PAGE, pagesOf } from './paging';
 import {
   buildApprovePayload,
   buildRejectPayload,
@@ -50,24 +51,7 @@ export interface ICircularListItem {
   __metadata?: { etag?: string };
 }
 
-/** Shape of a PnPjs v4 async page iterator (items collection). */
-interface IPageIterator<T> {
-  next(): Promise<{ done?: boolean; value?: T[] }>;
-}
-
-/** Largest page SharePoint returns for list items. */
-const MAX_PAGE = 5000;
 const SERVICE = 'ReviewService';
-
-const asyncIteratorKey = (): symbol =>
-  (window as unknown as { Symbol: { asyncIterator: symbol } }).Symbol.asyncIterator;
-
-/**
- * PnPjs v4 pages items with an async iterator that follows odata.nextLink.
- * The ES5 build has no for-await, so the iterator is read by hand.
- */
-const pagesOf = <T>(collection: unknown): IPageIterator<T> =>
-  (collection as Record<symbol, () => IPageIterator<T>>)[asyncIteratorKey()]();
 
 /** SharePoint answers 500 with SPQueryThrottledException when a query passes the list view threshold. */
 const isThrottled = (error: unknown): boolean =>

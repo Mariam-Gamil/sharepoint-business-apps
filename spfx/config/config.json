@@ -25,12 +25,21 @@
           "manifest": "./src/webparts/cbeCircularReview/CbeCircularReviewWebPart.manifest.json"
         }
       ]
+    },
+    "mini-games-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/miniGames/MiniGamesWebPart.js",
+          "manifest": "./src/webparts/miniGames/MiniGamesWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
   "localizedResources": {
     "HelloCycleWebPartStrings": "lib/webparts/helloCycle/loc/{locale}.js",
     "AnnouncementsWebPartStrings": "lib/webparts/announcements/loc/{locale}.js",
-    "CbeCircularReviewWebPartStrings": "lib/webparts/cbeCircularReview/loc/{locale}.js"
+    "CbeCircularReviewWebPartStrings": "lib/webparts/cbeCircularReview/loc/{locale}.js",
+    "MiniGamesWebPartStrings": "lib/webparts/miniGames/loc/{locale}.js"
   }
 }
