@@ -33,6 +33,14 @@
           "manifest": "./src/webparts/miniGames/MiniGamesWebPart.manifest.json"
         }
       ]
+    },
+    "people-share-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/peopleShare/PeopleShareWebPart.js",
+          "manifest": "./src/webparts/peopleShare/PeopleShareWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
@@ -40,6 +48,7 @@
     "HelloCycleWebPartStrings": "lib/webparts/helloCycle/loc/{locale}.js",
     "AnnouncementsWebPartStrings": "lib/webparts/announcements/loc/{locale}.js",
     "CbeCircularReviewWebPartStrings": "lib/webparts/cbeCircularReview/loc/{locale}.js",
-    "MiniGamesWebPartStrings": "lib/webparts/miniGames/loc/{locale}.js"
+    "MiniGamesWebPartStrings": "lib/webparts/miniGames/loc/{locale}.js",
+    "PeopleShareWebPartStrings": "lib/webparts/peopleShare/loc/{locale}.js"
   }
 }
