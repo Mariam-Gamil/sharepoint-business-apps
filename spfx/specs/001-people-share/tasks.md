@@ -102,9 +102,9 @@ description: "Task list for the People Share web part"
 
 - [X] T020 Run `npm run test:coverage` and confirm `src/logic` and `src/services` stay at 80% or higher, with `src/logic/peopleShare.ts` fully covered.
 - [X] T021 Run the ship build `gulp clean && gulp bundle --ship && gulp package-solution --ship` and confirm `sharepoint/solution/business-apps.sppkg` contains People Share at version 1.2.0.0. Do not commit the `.sppkg`.
-- [ ] T022 Run the manual checks Q-01 to Q-13 in `specs/001-people-share/quickstart.md` with `gulp serve`, including keyboard, Narrator, a one-third column, phone width, 200% zoom and a side-by-side comparison with `specs/001-people-share/design/people-share-design.png`. Stop `gulp serve` afterwards.
+- [ ] T022 Run the manual checks Q-01 to Q-15 in `specs/001-people-share/quickstart.md` with `gulp serve`, including keyboard, Narrator, a one-third column, phone width, 200% zoom and a side-by-side comparison with `specs/001-people-share/design/people-share-design.png`. Stop `gulp serve` afterwards.
 - [X] T023 [P] Decided 2026-11-26: keep it in `specs/001-people-share/` (no copy in docs/business-cycles). Decide with the human where the spec lives for `/implement-spec`: point it at `specs/001-people-share/spec.md`, or add `../docs/business-cycles/people-share.md` (plan Complexity Tracking). Do not decide this alone.
-- [ ] T024 Open the PR with every template section filled: `Closes #<n>`, How to test on the Dev test page (quickstart Q-01 to Q-13), Version 1.2.0.0, Provisioning "None: People Share uses no lists". Attach a screenshot of the web part next to the design, and note that the visual values come from a screenshot, not the Figma file.
+- [ ] T024 Open the PR with every template section filled: `Closes #<n>`, How to test on the Dev test page (quickstart Q-01 to Q-15), Version 1.2.0.0, Provisioning "None: People Share uses no lists". Attach a screenshot of the web part next to the design, and note that the visual values come from a screenshot, not the Figma file.
 
 ---
 

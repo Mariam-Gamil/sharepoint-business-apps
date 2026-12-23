@@ -7,6 +7,7 @@ module.exports = {
   moduleNameMapper: {
     // SPFx loc modules are AMD files resolved by the bundler; tests load the real English strings through a shim.
     '^CbeCircularReviewWebPartStrings$': '<rootDir>/src/webparts/cbeCircularReview/loc/__mocks__/strings.ts',
+    '^PeopleShareWebPartStrings$': '<rootDir>/src/webparts/peopleShare/loc/__mocks__/peopleShareStrings.ts',
     // '\\.' so the dot is literal: '\.' in a JS string is just '.', which also matched Fluent UI's internal "./css" module.
     '\\.(css|scss)$': 'identity-obj-proxy'
   },

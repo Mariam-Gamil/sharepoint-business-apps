@@ -58,3 +58,5 @@ The hosted workbench retires on Dec 1, 2026, and CLAUDE.md says test steps use t
 | Q-11 | Put the web part in a one-third column, then view on a phone width and at 200% zoom. | Text wraps, no cut-off text, no horizontal scroll, button visible (FR-011, Edge Cases). |
 | Q-12 | Open the browser network tab and reload. | No request from the web part to SharePoint lists (FR-012). |
 | Q-13 | Put a screenshot of the published web part next to `design/people-share-design.png`. | Same rounded card, orange-to-black gradient, text and white button at the bottom left; the speech-bubble image instead of the placeholder icon; "Submit" instead of "Primary CTA" (FR-001, SC-005). |
+| Q-14 | Set Background image URL to a very light photo. View the web part in a one-third column, at phone width and at 200% zoom. | The title and description stay easy to read. Text contrast is at least 4.5:1, or 3:1 for the title (FR-010, SC-003). |
+| Q-15 | Turn on a Windows contrast theme and reload. | Title, description and Submit stay readable, and the focus outline is visible (Edge Cases, SC-003). |
