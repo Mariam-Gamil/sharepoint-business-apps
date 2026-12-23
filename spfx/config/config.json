@@ -41,6 +41,14 @@
           "manifest": "./src/webparts/peopleShare/PeopleShareWebPart.manifest.json"
         }
       ]
+    },
+    "news-list-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/newsList/NewsListWebPart.js",
+          "manifest": "./src/webparts/newsList/NewsListWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
@@ -49,6 +57,7 @@
     "AnnouncementsWebPartStrings": "lib/webparts/announcements/loc/{locale}.js",
     "CbeCircularReviewWebPartStrings": "lib/webparts/cbeCircularReview/loc/{locale}.js",
     "MiniGamesWebPartStrings": "lib/webparts/miniGames/loc/{locale}.js",
-    "PeopleShareWebPartStrings": "lib/webparts/peopleShare/loc/{locale}.js"
+    "PeopleShareWebPartStrings": "lib/webparts/peopleShare/loc/{locale}.js",
+    "NewsListWebPartStrings": "lib/webparts/newsList/loc/{locale}.js"
   }
 }

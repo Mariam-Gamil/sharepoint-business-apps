@@ -3,7 +3,7 @@
   "solution": {
     "name": "business-apps-client-side-solution",
     "id": "8478496a-500b-41eb-88e0-aa2496b208c9",
-    "version": "1.4.0.0",
+    "version": "1.5.0.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "isDomainIsolated": false,
@@ -30,7 +30,7 @@
         "title": "business-apps Feature",
         "description": "The feature that activates elements of the business-apps solution.",
         "id": "b8124720-46cb-46bb-99ef-539287dc28ce",
-        "version": "1.4.0.0"
+        "version": "1.5.0.0"
       }
     ]
   },
