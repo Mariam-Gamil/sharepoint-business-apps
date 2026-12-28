@@ -1,1 +1,74 @@
+name: testRigor
 
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  run-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Execute testRigor tests
+        env:
+          TESTRIGOR_AUTH_TOKEN: ${{ secrets.TESTRIGOR_AUTH_TOKEN }}
+          APP_URL: https://api.testrigor.com/api/v1/apps/N6uo9SMuDTaRSssQS
+        run: |
+          if [ -z "$TESTRIGOR_AUTH_TOKEN" ]; then
+            echo "Secret TESTRIGOR_AUTH_TOKEN is not set"
+            exit 1
+          fi
+
+          echo "Starting testRigor run"
+          curl --fail-with-body -sS -X POST \
+            -H "Content-Type: application/json" \
+            -H "auth-token: $TESTRIGOR_AUTH_TOKEN" \
+            --data '{"forceCancelPreviousTesting":true,"storedValues":{"storedValueName1":"Value"}}' \
+            "$APP_URL/retest"
+
+          sleep 10
+
+          while true; do
+            echo "==================================="
+            echo " Checking run status"
+            echo "==================================="
+
+            code=$(curl -sS -o response.json -w "%{http_code}" \
+              -H "auth-token: $TESTRIGOR_AUTH_TOKEN" \
+              -H "Accept: application/json" \
+              "$APP_URL/status") || code=000
+
+            echo "Status code: $code"
+            echo "Response: $(cat response.json 2>/dev/null)"
+
+            case "$code" in
+              200)
+                echo "Test finished successfully"
+                exit 0
+                ;;
+              227|228)
+                echo "Test is not finished yet"
+                ;;
+              229)
+                echo "Test canceled"
+                exit 1
+                ;;
+              230)
+                echo "Test finished but failed"
+                exit 1
+                ;;
+              4*|5*)
+                echo "Error calling API"
+                exit 1
+                ;;
+              *)
+                echo "Unknown status: $code"
+                exit 1
+                ;;
+            esac
+
+            sleep 10
+          done
